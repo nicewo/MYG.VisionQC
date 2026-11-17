@@ -24,6 +24,7 @@ public sealed class Loc
         ["ui.settings_title"] = ("Ayarlar", "Settings"),
         ["ui.settings_stub"] = ("Ayarlar ekranı henüz hazır değil.", "Settings screen is not available yet."),
         ["ui.close"] = ("Kapat", "Close"),
+        ["ui.photo"] = ("Fotoğraf", "Photo"),
 
         ["set.tab.general"] = ("Genel", "General"),
         ["set.tab.rois"] = ("ROI'ler", "ROIs"),
