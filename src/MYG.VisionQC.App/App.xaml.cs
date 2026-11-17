@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MYG.VisionQC.App.Services;
 using MYG.VisionQC.App.ViewModels;
 using MYG.VisionQC.Camera;
 using MYG.VisionQC.Core.Engine;
@@ -47,8 +48,33 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (_host is not null)
+            ShutdownHardware(_host.Services);
+
         _host?.Dispose();
         base.OnExit(e);
+    }
+
+    /// <summary>
+    /// Graceful shutdown: stop the engine (no new cycles), drive all outputs to 0, stop the cameras.
+    /// Runs on a worker thread with a bounded wait so a dead device cannot hang the window close.
+    /// </summary>
+    private static void ShutdownHardware(IServiceProvider services)
+    {
+        try
+        {
+            Task.Run(async () =>
+            {
+                services.GetService<InspectionEngine>()?.Dispose();
+                await services.GetRequiredService<IoManager>()
+                    .WriteAsync(new Outputs(false, false, false, false)).ConfigureAwait(false);
+                await services.GetRequiredService<CameraManager>().StopAllAsync().ConfigureAwait(false);
+            }).Wait(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception)
+        {
+            // Best effort during exit; the host disposal follows.
+        }
     }
 
     private static void ConfigureServices(IServiceCollection services, string baseDir, string logoPath)
@@ -73,8 +99,8 @@ public partial class App : Application
         services.AddSingleton(sp => new IoManager(sp.GetRequiredService<AppSettings>()));
         services.AddSingleton<IOutputDevice>(sp => new IoManagerOutput(sp.GetRequiredService<IoManager>()));
 
-        services.AddSingleton<OperatorInput>();
-        services.AddSingleton<IExternalInput>(sp => sp.GetRequiredService<OperatorInput>());
+        services.AddSingleton<KeyboardScannerInput>();
+        services.AddSingleton<IExternalInput>(sp => sp.GetRequiredService<KeyboardScannerInput>());
 
         services.AddSingleton(_ => new ResultLogger(baseDir, SavePng));
 
@@ -98,7 +124,7 @@ public partial class App : Application
         services.AddSingleton(sp => new MainViewModel(
             sp.GetRequiredService<InspectionEngine>(),
             sp.GetRequiredService<IoManager>(),
-            sp.GetRequiredService<OperatorInput>(),
+            sp.GetRequiredService<KeyboardScannerInput>(),
             sp.GetRequiredService<Recipe>(),
             logoPath));
         services.AddSingleton<MainWindow>();

@@ -2,22 +2,29 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MYG.VisionQC.App.Services;
 using MYG.VisionQC.App.ViewModels;
 
 namespace MYG.VisionQC.App;
 
-/// <summary>Operator screen (SPEC S5). Keys: Space start, R reset, F2 settings, F11 fullscreen.</summary>
+/// <summary>
+/// Operator screen (SPEC S5). Keys: Space start, R reset (both via <see cref="KeyboardScannerInput"/>,
+/// so scanner bursts containing them are not treated as operator keys), F2 settings, F11 fullscreen.
+/// </summary>
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly KeyboardScannerInput _input;
 
-    public MainWindow(MainViewModel vm)
+    public MainWindow(MainViewModel vm, KeyboardScannerInput input)
     {
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
+        _input = input ?? throw new ArgumentNullException(nameof(input));
         InitializeComponent();
 
         DataContext = _vm;
 
+        TextInput += (_, e) => _input.HandleText(e.Text.Length > 0 ? e.Text[0] : '\0');
         Closed += (_, _) => _vm.Dispose();
     }
 
@@ -25,12 +32,10 @@ public partial class MainWindow : Window
     {
         switch (e.Key)
         {
-            case Key.Space:
-                _vm.StartCycleCommand.Execute(null);
-                break;
-            case Key.R:
-                _vm.ResetCommand.Execute(null);
-                break;
+            case Key.Enter:
+                // Completes a scanner line; not handled so other controls still see Enter.
+                _input.HandleEnter();
+                return;
             case Key.F2:
                 OpenSettingsStub();
                 break;

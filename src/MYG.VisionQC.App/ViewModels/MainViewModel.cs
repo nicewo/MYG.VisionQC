@@ -9,39 +9,18 @@ using CommunityToolkit.Mvvm.Input;
 using MYG.VisionQC.Core.Engine;
 using MYG.VisionQC.Core.Imaging;
 using MYG.VisionQC.Core.Measurements;
+using MYG.VisionQC.App.Services;
 using MYG.VisionQC.Core.Models;
 using MYG.VisionQC.Io;
 
 namespace MYG.VisionQC.App.ViewModels;
-
-/// <summary>
-/// Operator-side input source used by the keyboard and the logo. Feeds <see cref="InspectionEngine"/>
-/// through <see cref="IExternalInput"/>, the same path as other operator inputs.
-/// </summary>
-public sealed class OperatorInput : IExternalInput
-{
-    public event EventHandler? StartRequested;
-
-    public event EventHandler? ResetRequested;
-
-    public void RequestStart() => StartRequested?.Invoke(this, EventArgs.Empty);
-
-    public void RequestReset() => ResetRequested?.Invoke(this, EventArgs.Empty);
-
-    /// <summary>No keyboard-wedge scanner is wired in this build: always times out.</summary>
-    public async Task<string?> ReadScannerLineAsync(TimeSpan timeout, CancellationToken ct)
-    {
-        await Task.Delay(timeout, ct).ConfigureAwait(false);
-        return null;
-    }
-}
 
 /// <summary>Operator screen state: banner, product, clock, QR text, connection status.</summary>
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly InspectionEngine _engine;
     private readonly IoManager _io;
-    private readonly OperatorInput _input;
+    private readonly KeyboardScannerInput _input;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _clock;
 
@@ -66,7 +45,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImageSource? _logoSource;
 
-    public MainViewModel(InspectionEngine engine, IoManager io, OperatorInput input, Recipe recipe, string logoPath)
+    public MainViewModel(InspectionEngine engine, IoManager io, KeyboardScannerInput input, Recipe recipe, string logoPath)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
         _io = io ?? throw new ArgumentNullException(nameof(io));
