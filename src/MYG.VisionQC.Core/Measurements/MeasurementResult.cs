@@ -15,6 +15,9 @@ public sealed class MeasurementResult
     /// <summary>Optional human-readable detail.</summary>
     public string? Text { get; set; }
 
+    /// <summary>Optional function-specific payload (e.g. a SimilarityTransform from ReferenceAlign).</summary>
+    public object? Payload { get; set; }
+
     /// <summary>Overlay primitives (OLine, OPoint, OText) in ROI coordinates.</summary>
     public List<object> Overlay { get; set; } = new();
 
