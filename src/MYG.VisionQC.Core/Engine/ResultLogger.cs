@@ -5,6 +5,18 @@ using MYG.VisionQC.Core.Imaging;
 
 namespace MYG.VisionQC.Core.Engine;
 
+/// <summary>One row of results.db (SPEC S5 Results tab).</summary>
+public sealed record ResultRecord(
+    long Id,
+    string Timestamp,
+    string Recipe,
+    int Camera,
+    string Roi,
+    int Value,
+    double Min,
+    double Max,
+    bool Pass);
+
 /// <summary>
 /// Persists cycle results (SPEC S1.6): daily text log, SQLite results.db and NOK frames (via injected saver).
 /// Never throws: logging problems must not stop the line.
@@ -32,6 +44,58 @@ public sealed class ResultLogger
             try { WriteText(cycle); } catch (Exception ex) { LastError = ex.Message; }
             try { WriteDb(cycle); } catch (Exception ex) { LastError = ex.Message; }
             try { SaveNok(cycle, lastFrames); } catch (Exception ex) { LastError = ex.Message; }
+        }
+    }
+
+    /// <summary>Path of the daily text log for <paramref name="day"/> (may not exist yet).</summary>
+    public string LogFilePathFor(DateTime day) =>
+        Path.Combine(_baseDir, "logs", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".txt");
+
+    /// <summary>Folder that holds the daily logs and results.db.</summary>
+    public string BaseDirectory => _baseDir;
+
+    /// <summary>Last <paramref name="count"/> rows of results.db, newest first. Never throws; empty on error.</summary>
+    public IReadOnlyList<ResultRecord> GetRecent(int count)
+    {
+        if (count <= 0)
+            return Array.Empty<ResultRecord>();
+
+        lock (_lock)
+        {
+            var rows = new List<ResultRecord>();
+            string dbPath = Path.Combine(_baseDir, "results.db");
+            if (!File.Exists(dbPath))
+                return rows;
+
+            try
+            {
+                using var conn = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;Pooling=False");
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText =
+                    "SELECT id, ts, recipe, camera, roi, value, min, max, pass FROM results " +
+                    "ORDER BY id DESC LIMIT $n";
+                cmd.Parameters.AddWithValue("$n", count);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    rows.Add(new ResultRecord(
+                        Id: reader.GetInt64(0),
+                        Timestamp: reader.GetString(1),
+                        Recipe: reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                        Camera: reader.GetInt32(3),
+                        Roi: reader.IsDBNull(4) ? string.Empty : reader.GetString(4),
+                        Value: reader.GetInt32(5),
+                        Min: reader.GetDouble(6),
+                        Max: reader.GetDouble(7),
+                        Pass: reader.GetInt32(8) != 0));
+                }
+            }
+            catch (Exception ex)
+            {
+                LastError = ex.Message;
+            }
+            return rows;
         }
     }
 
