@@ -8,13 +8,14 @@ public sealed class CameraManager : IDisposable
 {
     private readonly Dictionary<int, ICameraSource> _sources = new();
 
-    public CameraManager(Recipe recipe, CameraMode mode, string demoFolder = "demo")
+    /// <param name="demoFolder">Demo root for the active recipe (<c>samples/&lt;recipe&gt;</c>); camera n reads <c>cam{n}/*.png</c> (SPEC S3).</param>
+    public CameraManager(Recipe recipe, CameraMode mode, string demoFolder = "samples")
     {
         ArgumentNullException.ThrowIfNull(recipe);
         foreach (var cfg in recipe.Cameras)
         {
             ICameraSource src = mode == CameraMode.Demo
-                ? new DemoCameraSource(cfg, demoFolder)
+                ? new DemoCameraSource(cfg, Path.Combine(demoFolder, $"cam{cfg.Index}"))
                 : new OpenCvCameraSource(cfg);
             _sources[cfg.Index] = src;
         }

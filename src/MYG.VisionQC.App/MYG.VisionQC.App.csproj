@@ -21,4 +21,10 @@
     <ProjectReference Include="..\MYG.VisionQC.Io\MYG.VisionQC.Io.csproj" />
   </ItemGroup>
 
+  <!-- Repo recipes and demo images next to the exe (SPEC S2/S3 paths are relative to the app folder). -->
+  <ItemGroup>
+    <None Include="..\..\recipes\**\*.json" Link="recipes\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\**\*.png" Link="samples\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -81,6 +81,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _clock.Stop();
         _clock.Tick -= OnClockTick;
+        _tempTimer?.Stop();
         _engine.StateChanged -= OnEngineStateChanged;
         _engine.RoiResultProduced -= OnRoiResultProduced;
         _io.StatusChanged -= OnIoStatusChanged;
@@ -91,6 +92,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnRoiResultProduced(Roi roi, GrayImage image, MeasurementResult result)
     {
+        if (roi.Function is MeasurementFunction.NotchLength && !string.IsNullOrEmpty(result.Text))
+        {
+            // SPEC S4 NotchLength: show "Sol/Sağ kol: x.x mm" for 10 s.
+            string notch = $"{Loc.T("ui.notch_arm")}: {result.Text}";
+            _dispatcher.BeginInvoke(new Action(() => ShowTemporary(notch, TimeSpan.FromSeconds(10))));
+            return;
+        }
+
         if (roi.Function is not (MeasurementFunction.Qr or MeasurementFunction.ExternalQr))
             return;
         if (string.IsNullOrEmpty(result.Text))
@@ -98,6 +107,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         string text = result.Text;
         _dispatcher.BeginInvoke(new Action(() => QrText = text));
+    }
+
+    private DispatcherTimer? _tempTimer;
+
+    /// <summary>Shows <paramref name="text"/> on the QR text line and clears it after <paramref name="duration"/>.</summary>
+    private void ShowTemporary(string text, TimeSpan duration)
+    {
+        _tempTimer?.Stop();
+        QrText = text;
+        _tempTimer = new DispatcherTimer { Interval = duration };
+        _tempTimer.Tick += (_, _) =>
+        {
+            _tempTimer?.Stop();
+            if (QrText == text) QrText = string.Empty;
+        };
+        _tempTimer.Start();
     }
 
     private void OnIoStatusChanged(object? sender, EventArgs e) =>

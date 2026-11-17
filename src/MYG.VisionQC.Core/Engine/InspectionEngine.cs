@@ -256,7 +256,8 @@ public sealed class InspectionEngine : IDisposable
             await WriteAsync(SafeOutputs).ConfigureAwait(false);
             await DelayAsync(d.NokHoldMs, ct).ConfigureAwait(false);
 
-            if (failed.Any(f => f.Roi.StopOnFail))
+            // SPEC S1.4: any failed ROI with StopOnFail=false -> auto reset; otherwise hold until Reset.
+            if (failed.All(f => f.Roi.StopOnFail))
                 return; // stay Nok until Reset
 
             SetState(EngineState.Ready, TextReady);

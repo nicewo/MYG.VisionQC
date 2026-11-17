@@ -81,7 +81,7 @@ public partial class App : Application
     {
         string settingsPath = Path.Combine(baseDir, "settings.json");
         string recipesDir = Path.Combine(baseDir, RecipeStore.DefaultFolder);
-        string demoDir = Path.Combine(baseDir, "demo");
+        string samplesDir = Path.Combine(baseDir, "samples");
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(_ => LoadSettings(settingsPath));
@@ -94,7 +94,7 @@ public partial class App : Application
         services.AddSingleton(sp => new CameraManager(
             sp.GetRequiredService<Recipe>(),
             sp.GetRequiredService<AppSettings>().CameraMode,
-            demoDir));
+            Path.Combine(samplesDir, sp.GetRequiredService<AppSettings>().ActiveRecipe)));
 
         services.AddSingleton(sp => new IoManager(sp.GetRequiredService<AppSettings>()));
         services.AddSingleton<IOutputDevice>(sp => new IoManagerOutput(sp.GetRequiredService<IoManager>()));
