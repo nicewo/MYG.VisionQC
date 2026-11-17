@@ -1,12 +1,63 @@
 ﻿<Window x:Class="MYG.VisionQC.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:MYG.VisionQC.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="MYG VisionQC"
+        WindowStyle="None"
+        WindowState="Maximized"
+        ResizeMode="CanMinimize"
+        Width="1280" Height="800"
+        Background="{StaticResource BrushBackground}"
+        KeyDown="Window_KeyDown">
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <!-- Top bar: logo, product name, clock. Drag by this bar. -->
+        <Grid Grid.Row="0" Background="{StaticResource BrushPanel}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Image Grid.Column="0" Source="{Binding LogoSource}" Height="56" Margin="12,6"
+                   Stretch="Uniform" Cursor="Hand" MouseLeftButtonDown="Logo_MouseLeftButtonDown"/>
+
+            <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontSize="28" FontWeight="SemiBold"
+                       VerticalAlignment="Center" HorizontalAlignment="Center"/>
+
+            <TextBlock Grid.Column="2" Text="{Binding ClockText}" FontSize="26"
+                       VerticalAlignment="Center" Margin="0,0,24,0"/>
+        </Grid>
+
+        <!-- Camera view placeholder; the active camera view is hosted here. -->
+        <Border Grid.Row="1" Background="#111216" Margin="12,8">
+            <ContentControl x:Name="CameraHost" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+        </Border>
+
+        <!-- Status banner. -->
+        <Border Grid.Row="2" Background="{StaticResource BrushPanel}" Margin="12,0,12,8" Padding="16,24">
+            <TextBlock Text="{Binding BannerText}" Foreground="{Binding BannerBrush}"
+                       FontSize="112" FontWeight="Bold" TextAlignment="Center"
+                       TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- QR text line. -->
+        <TextBlock Grid.Row="3" Text="{Binding QrText}" FontSize="24" Margin="16,4"
+                   HorizontalAlignment="Left"/>
+
+        <!-- Connection status line (red when an output device is down). -->
+        <TextBlock Grid.Row="4" Text="{Binding StatusText}" FontSize="22" Margin="16,2"
+                   Foreground="{StaticResource BrushNok}" HorizontalAlignment="Left"/>
+
+        <!-- Footer. -->
+        <TextBlock Grid.Row="5" Text="© MYG Tech" FontSize="16" Foreground="{StaticResource BrushMuted}"
+                   Margin="16,4,16,8" HorizontalAlignment="Right"/>
     </Grid>
 </Window>

@@ -1,13 +1,191 @@
-﻿using System.Configuration;
-using System.Data;
+﻿using System.Globalization;
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using MYG.VisionQC.App.ViewModels;
+using MYG.VisionQC.Camera;
+using MYG.VisionQC.Core.Engine;
+using MYG.VisionQC.Core.Imaging;
+using MYG.VisionQC.Core.Io;
+using MYG.VisionQC.Core.Measurements;
+using MYG.VisionQC.Core.Models;
+using MYG.VisionQC.Core.Storage;
+using MYG.VisionQC.Io;
 
 namespace MYG.VisionQC.App;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
+/// <summary>Composition root: Generic Host DI, startup of the operator screen.</summary>
 public partial class App : Application
 {
+    private const string LogoFileName = "myg-logo.png";
+
+    private IHost? _host;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        string baseDir = AppContext.BaseDirectory;
+        string logoPath = Path.Combine(baseDir, "Assets", LogoFileName);
+        EnsureLogo(logoPath);
+
+        _host = Host.CreateDefaultBuilder()
+            .ConfigureServices(services => ConfigureServices(services, baseDir, logoPath))
+            .Build();
+        _host.Start();
+
+        IServiceProvider services = _host.Services;
+        Loc.Language = services.GetRequiredService<AppSettings>().Language;
+        services.GetRequiredService<IoManager>().Start();
+
+        MainWindow = services.GetRequiredService<MainWindow>();
+        MainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _host?.Dispose();
+        base.OnExit(e);
+    }
+
+    private static void ConfigureServices(IServiceCollection services, string baseDir, string logoPath)
+    {
+        string settingsPath = Path.Combine(baseDir, "settings.json");
+        string recipesDir = Path.Combine(baseDir, RecipeStore.DefaultFolder);
+        string demoDir = Path.Combine(baseDir, "demo");
+
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(_ => LoadSettings(settingsPath));
+        services.AddSingleton(_ => new RecipeStore(recipesDir));
+        services.AddSingleton(_ => MeasurementRegistry.CreateDefault());
+
+        // Active recipe is loaded once at startup; the camera manager and engine are built from it.
+        services.AddSingleton(sp => sp.GetRequiredService<RecipeStore>()
+            .Load(sp.GetRequiredService<AppSettings>().ActiveRecipe));
+        services.AddSingleton(sp => new CameraManager(
+            sp.GetRequiredService<Recipe>(),
+            sp.GetRequiredService<AppSettings>().CameraMode,
+            demoDir));
+
+        services.AddSingleton(sp => new IoManager(sp.GetRequiredService<AppSettings>()));
+        services.AddSingleton<IOutputDevice>(sp => new IoManagerOutput(sp.GetRequiredService<IoManager>()));
+
+        services.AddSingleton<OperatorInput>();
+        services.AddSingleton<IExternalInput>(sp => sp.GetRequiredService<OperatorInput>());
+
+        services.AddSingleton(_ => new ResultLogger(baseDir, SavePng));
+
+        services.AddSingleton(sp =>
+        {
+            CameraManager cameras = sp.GetRequiredService<CameraManager>();
+            return new InspectionEngine(
+                index => cameras.Get(index)
+                    ?? throw new InvalidOperationException($"Camera {index} is not part of the active recipe."),
+                sp.GetRequiredService<IOutputDevice>(),
+                sp.GetRequiredService<MeasurementRegistry>(),
+                sp.GetRequiredService<AppSettings>(),
+                sp.GetRequiredService<IExternalInput>(),
+                sp.GetRequiredService<ResultLogger>(),
+                sp.GetRequiredService<TimeProvider>())
+            {
+                Recipe = sp.GetRequiredService<Recipe>(),
+            };
+        });
+
+        services.AddSingleton(sp => new MainViewModel(
+            sp.GetRequiredService<InspectionEngine>(),
+            sp.GetRequiredService<IoManager>(),
+            sp.GetRequiredService<OperatorInput>(),
+            sp.GetRequiredService<Recipe>(),
+            logoPath));
+        services.AddSingleton<MainWindow>();
+    }
+
+    /// <summary>Loads settings.json; writes the defaults to disk when the file does not exist yet.</summary>
+    private static AppSettings LoadSettings(string path)
+    {
+        AppSettings settings = JsonStore.Load<AppSettings>(path);
+        if (!File.Exists(path))
+            JsonStore.Save(path, settings);
+        return settings;
+    }
+
+    /// <summary>Writes a grayscale or RGB24 frame as PNG (used by the result logger for NOK frames).</summary>
+    private static void SavePng(GrayImage image, string path)
+    {
+        string? directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        BitmapSource bitmap = image.Rgb is { } rgb
+            ? BitmapSource.Create(image.Width, image.Height, 96, 96, PixelFormats.Rgb24, null, rgb, image.Width * 3)
+            : BitmapSource.Create(image.Width, image.Height, 96, 96, PixelFormats.Gray8, null, image.Pixels, image.Width);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using FileStream stream = File.Create(path);
+        encoder.Save(stream);
+    }
+
+    /// <summary>Creates the placeholder logo (256x256 PNG) on first run when it is missing.</summary>
+    private static void EnsureLogo(string path)
+    {
+        if (File.Exists(path))
+            return;
+
+        string? directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        var visual = new DrawingVisual();
+        using (DrawingContext dc = visual.RenderOpen())
+        {
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(0x2D, 0x8C, 0xFF)), null,
+                new Rect(0, 0, 256, 256), 40, 40);
+
+            var text = new FormattedText("MYG", CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+                new Typeface("Segoe UI"), 88, Brushes.White, 1.0);
+            dc.DrawText(text, new Point((256 - text.Width) / 2, (256 - text.Height) / 2));
+        }
+
+        var bitmap = new RenderTargetBitmap(256, 256, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using FileStream stream = File.Create(path);
+        encoder.Save(stream);
+    }
 }
 
+/// <summary>Adapts <see cref="IoManager"/> to the engine's <see cref="IOutputDevice"/> contract.</summary>
+internal sealed class IoManagerOutput : IOutputDevice
+{
+    private readonly IoManager _io;
+
+    public IoManagerOutput(IoManager io)
+    {
+        _io = io ?? throw new ArgumentNullException(nameof(io));
+        _io.StartPressed += (_, e) => StartPressed?.Invoke(this, e);
+        _io.ResetPressed += (_, e) => ResetPressed?.Invoke(this, e);
+    }
+
+    public string Name => "IoManager";
+
+    public bool IsConnected => _io.IsConnected;
+
+    public async Task<bool> ConnectAsync()
+    {
+        await _io.ReconnectPassAsync().ConfigureAwait(false);
+        return _io.IsConnected;
+    }
+
+    public Task WriteAsync(Outputs o) => _io.WriteAsync(o);
+
+    public event EventHandler? StartPressed;
+
+    public event EventHandler? ResetPressed;
+}
