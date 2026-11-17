@@ -28,14 +28,17 @@ public partial class MainWindow : Window
     private readonly InspectionEngine _engine;
     private readonly AppSettings _settings;
     private readonly Recipe _recipe;
+    private readonly RecipeStore _store;
+    private List<(Roi Roi, int X, int Y, int W, int H)>? _roiSnapshot;
     private readonly List<int> _cameraIndexes;
     private readonly object _outcomeGate = new();
     private readonly List<RoiOutcome> _outcomes = new();
     private int _activePosition;
 
     public MainWindow(MainViewModel vm, KeyboardScannerInput input, CameraManager cameras,
-        InspectionEngine engine, AppSettings settings, Recipe recipe)
+        InspectionEngine engine, AppSettings settings, Recipe recipe, RecipeStore store)
     {
+        _store = store ?? throw new ArgumentNullException(nameof(store));
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         _input = input ?? throw new ArgumentNullException(nameof(input));
         _cameras = cameras ?? throw new ArgumentNullException(nameof(cameras));
@@ -43,6 +46,7 @@ public partial class MainWindow : Window
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _recipe = recipe ?? throw new ArgumentNullException(nameof(recipe));
         InitializeComponent();
+        RoiEditButton.Content = Loc.T("ui.roi_edit");
 
         DataContext = _vm;
 
@@ -113,6 +117,73 @@ public partial class MainWindow : Window
 
         _activePosition = (_activePosition + 1) % _cameraIndexes.Count;
         ApplyActiveCamera();
+    }
+
+    /// <summary>
+    /// Admin ROI edit toggle. On → drag/resize enabled (geometry snapshot taken). Off → confirm dialog;
+    /// Yes saves the active recipe, No restores the snapshot.
+    /// </summary>
+    private void RoiEdit_Click(object sender, RoutedEventArgs e)
+    {
+        bool on = RoiEditButton.IsChecked == true;
+        if (on)
+        {
+            if (_engine.State is not EngineState.Ready)
+            {
+                RoiEditButton.IsChecked = false;
+                _vm.SetCameraStatus(Loc.T("ui.roi_save_busy"));
+                return;
+            }
+
+            _roiSnapshot = _recipe.Rois.Select(r => (r, r.X, r.Y, r.W, r.H)).ToList();
+            CameraHost.IsEditMode = true;
+            RoiEditButton.Content = Loc.T("ui.roi_edit_done");
+            return;
+        }
+
+        if (_engine.State is not EngineState.Ready)
+        {
+            // Keep editing; saving mid-cycle is not allowed.
+            RoiEditButton.IsChecked = true;
+            _vm.SetCameraStatus(Loc.T("ui.roi_save_busy"));
+            return;
+        }
+
+        MessageBoxResult answer = MessageBox.Show(this, Loc.T("ui.roi_save_confirm"), Loc.T("ui.roi_save_title"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+        if (answer == MessageBoxResult.Yes)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(_recipe.Name))
+                    _recipe.Name = _settings.ActiveRecipe;
+                _store.Save(_recipe);
+                _vm.SetCameraStatus(string.Empty);
+            }
+            catch (Exception ex)
+            {
+                // Keep the edits on screen so nothing is lost; operator can retry.
+                RoiEditButton.IsChecked = true;
+                _vm.SetCameraStatus($"{Loc.T("ui.roi_save_failed")}: {ex.Message}");
+                return;
+            }
+        }
+        else if (_roiSnapshot is not null)
+        {
+            foreach (var (roi, x, y, w, h) in _roiSnapshot)
+            {
+                roi.X = x;
+                roi.Y = y;
+                roi.W = w;
+                roi.H = h;
+            }
+        }
+
+        _roiSnapshot = null;
+        CameraHost.IsEditMode = false;
+        CameraHost.Refresh();
+        RoiEditButton.Content = Loc.T("ui.roi_edit");
     }
 
     private async void Photo_Click(object sender, RoutedEventArgs e)

@@ -24,7 +24,7 @@ public static class InputEdges
 /// Outputs: read-modify-write of Db.OutByte (only the four configured bits change).
 /// Inputs: InByte polled every 100 ms; rising edges raise StartPressed / ResetPressed.
 /// </summary>
-public sealed class S7Device : IOutputDevice, IDisposable
+public sealed class S7Device : IOutputDevice, IDisconnectable, IDisposable
 {
     private const int PollIntervalMs = 100;
 
@@ -98,6 +98,40 @@ public sealed class S7Device : IOutputDevice, IDisposable
                 CloseLocked();
         }
     });
+
+    /// <summary>Closes the link (stops polling). Safe when already closed.</summary>
+    public void Disconnect()
+    {
+        lock (_sync)
+            CloseLocked();
+    }
+
+    /// <summary>Reads the current output and input bytes (diagnostics). False when not connected or the read failed.</summary>
+    public bool TryReadBytes(out byte outByte, out byte inByte)
+    {
+        outByte = inByte = 0;
+        lock (_sync)
+        {
+            if (_client is null)
+                return false;
+
+            var buf = new byte[1];
+            if (_client.DBRead(_settings.Db, _settings.OutByte, 1, buf) != 0)
+            {
+                CloseLocked();
+                return false;
+            }
+            outByte = buf[0];
+
+            if (_client.DBRead(_settings.Db, _settings.InByte, 1, buf) != 0)
+            {
+                CloseLocked();
+                return false;
+            }
+            inByte = buf[0];
+            return true;
+        }
+    }
 
     /// <summary>Byte bits for the outputs, using the configured PLC bit indexes.</summary>
     public static byte ToByte(Outputs o, PlcSettings settings) =>

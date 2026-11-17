@@ -7,7 +7,7 @@ namespace MYG.VisionQC.Core.Measurements;
 /// Finds the first dark y (top-down) on columns W/3 and 2W/3 and builds the similarity transform from the
 /// taught points (Params RefY1, RefY2, ROI coordinates) to the found points, in image coordinates.
 /// Value/Value2 = found y's (ROI coordinates); the transform is returned in <see cref="MeasurementResult.Payload"/>.
-/// Always passes unless a point is not found. Missing RefY params yield the identity transform.
+/// Pass=false (Text "referans bulunamadı") when a point is not found. Missing RefY params yield the identity transform.
 /// </summary>
 public sealed class ReferenceAlignMeasurement : IMeasurement
 {
@@ -27,7 +27,7 @@ public sealed class ReferenceAlignMeasurement : IMeasurement
         if (yR >= 0) r.Overlay.Add(new OPoint(xR, yR, OverlayColor.Edge));
         if (yL < 0 || yR < 0 || xL == xR)
         {
-            r.Text = "edge not found";
+            r.Text = "referans bulunamadı";
             return r;
         }
 

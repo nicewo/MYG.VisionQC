@@ -48,6 +48,7 @@ public class ReferenceAlignTests
         var img = new GrayImage(30, 30, Enumerable.Repeat((byte)255, 900).ToArray());
         var r = new ReferenceAlignMeasurement().Run(img, Ctx(new Roi { W = 30, H = 30 }));
         Assert.False(r.Pass);
+        Assert.Equal("referans bulunamadı", r.Text);
         Assert.Null(r.Payload);
     }
 

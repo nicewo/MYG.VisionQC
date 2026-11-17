@@ -8,7 +8,7 @@ namespace MYG.VisionQC.Io;
 /// Serial output device. Sends the outputs as ONE byte (bit i = output i).
 /// Incoming bytes: '1' = start trigger, '2' = reset trigger (SPEC S3).
 /// </summary>
-public sealed class UartDevice : IOutputDevice, IDisposable
+public sealed class UartDevice : IOutputDevice, IDisconnectable, IDisposable
 {
     private readonly UartSettings _settings;
     private readonly object _sync = new();
@@ -32,6 +32,37 @@ public sealed class UartDevice : IOutputDevice, IDisposable
 
     public event EventHandler? StartPressed;
     public event EventHandler? ResetPressed;
+
+    /// <summary>Raised with every raw chunk received (diagnostics). May fire on a port thread.</summary>
+    public event Action<byte[]>? BytesReceived;
+
+    /// <summary>Closes the port. Safe when already closed.</summary>
+    public void Disconnect()
+    {
+        lock (_sync)
+            ClosePortLocked();
+    }
+
+    /// <summary>Sends raw bytes (diagnostics). False when not connected or the write failed.</summary>
+    public bool TrySend(byte[] data)
+    {
+        lock (_sync)
+        {
+            if (_port is not { IsOpen: true } port)
+                return false;
+
+            try
+            {
+                port.Write(data, 0, data.Length);
+                return true;
+            }
+            catch (Exception)
+            {
+                ClosePortLocked();
+                return false;
+            }
+        }
+    }
 
     /// <summary>Byte sent for the given outputs, using the configured bit indexes.</summary>
     public static byte ToByte(Outputs o, UartSettings settings) =>
@@ -82,21 +113,29 @@ public sealed class UartDevice : IOutputDevice, IDisposable
 
     private void OnDataReceived(object sender, SerialDataReceivedEventArgs e)
     {
-        string data;
+        byte[] data;
         try
         {
             if (sender is not SerialPort port || !port.IsOpen)
                 return;
-            data = port.ReadExisting();
+            data = new byte[port.BytesToRead];
+            int n = port.Read(data, 0, data.Length);
+            if (n < data.Length)
+                Array.Resize(ref data, n);
         }
         catch (Exception)
         {
             return;
         }
 
-        foreach (char c in data)
+        if (data.Length == 0)
+            return;
+
+        BytesReceived?.Invoke(data);
+
+        foreach (byte b in data)
         {
-            switch (c)
+            switch ((char)b)
             {
                 case '1':
                     StartPressed?.Invoke(this, EventArgs.Empty);

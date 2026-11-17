@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MYG.VisionQC.Camera;
@@ -22,6 +25,17 @@ public sealed class ParamItem
     public string Value { get; set; } = string.Empty;
 }
 
+/// <summary>One labelled bit of the PLC live view.</summary>
+public sealed partial class BitItem : ObservableObject
+{
+    public BitItem(string name) => Name = name;
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    private bool _isOn;
+}
+
 /// <summary>
 /// Settings window state (SPEC S5). Settings are edited on the shared <see cref="AppSettings"/> instance;
 /// the recipe is edited on a copy loaded from disk and only reaches the engine on <see cref="SaveCommand"/>.
@@ -29,6 +43,8 @@ public sealed class ParamItem
 public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 {
     private const int ResultRowCount = 50;
+    private const int UartLogLines = 50;
+    private const int LiveIntervalMs = 200;
 
     private readonly AppSettings _settings;
     private readonly string _settingsPath;
@@ -42,6 +58,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private Roi? _paramOwner;
     private int? _frameIndex;
     private ICameraSource? _frameSource;
+    private readonly DispatcherTimer _liveTimer;
+    private readonly UartDevice? _uart;
+    private bool _liveBusy;
 
     public SettingsViewModel(
         AppSettings settings,
@@ -68,6 +87,19 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         string active = _settings.ActiveRecipe;
         if (!RecipeNames.Contains(active))
             RecipeNames.Add(active);
+
+        OutputBits = new[]
+        {
+            new BitItem(Loc.T("set.plc.lamp")), new BitItem(Loc.T("set.plc.piston")),
+            new BitItem(Loc.T("set.plc.stamp")), new BitItem(Loc.T("set.plc.aux")),
+        };
+        InputBits = new[] { new BitItem(Loc.T("set.plc.start")), new BitItem(Loc.T("set.plc.reset")) };
+        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(LiveIntervalMs) };
+        _liveTimer.Tick += OnLiveTick;
+
+        _uart = _io.Devices.OfType<UartDevice>().FirstOrDefault();
+        if (_uart is not null)
+            _uart.BytesReceived += OnUartBytes;
 
         IoStatus = IoStatusText();
         RefreshResults();
@@ -117,6 +149,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string _statusText = string.Empty;
+
+    /// <summary>PLC live view: Lamp, Piston, Stamp, Aux (OutByte).</summary>
+    public IReadOnlyList<BitItem> OutputBits { get; }
+
+    /// <summary>PLC live view: Start, Reset (InByte).</summary>
+    public IReadOnlyList<BitItem> InputBits { get; }
+
+    [ObservableProperty]
+    private string _plcLiveStatus = string.Empty;
+
+    [ObservableProperty]
+    private string _uartInput = string.Empty;
+
+    [ObservableProperty]
+    private bool _uartHex;
+
+    /// <summary>Newest first, at most <see cref="UartLogLines"/> timestamped lines.</summary>
+    public ObservableCollection<string> UartLog { get; } = new();
 
     /// <summary>Frames of the camera shown in the ROI editor. Raised on the camera thread.</summary>
     public event Action<GrayImage>? FrameReceived;
@@ -353,6 +403,129 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         IoStatus = IoStatusText();
     }
 
+    /// <summary>Closes all device links and pauses auto-reconnect until Connect is pressed.</summary>
+    [RelayCommand]
+    private void DisconnectIo()
+    {
+        _io.Disconnect();
+        IoStatus = IoStatusText();
+        StatusText = Loc.T("set.conn.disconnected");
+    }
+
+    /// <summary>Starts the 200 ms PLC bit refresh. Call while the PLC tab is visible.</summary>
+    public void StartLiveView()
+    {
+        _liveTimer.Start();
+        OnLiveTick(null, EventArgs.Empty);
+    }
+
+    /// <summary>Stops the PLC bit refresh (tab hidden or window closed).</summary>
+    public void StopLiveView() => _liveTimer.Stop();
+
+    private async void OnLiveTick(object? sender, EventArgs e)
+    {
+        if (_liveBusy)
+            return;
+        _liveBusy = true;
+        try
+        {
+            S7Device? plc = _io.Devices.OfType<S7Device>().FirstOrDefault();
+            byte outByte = 0, inByte = 0;
+            bool ok = plc is not null && await Task.Run(() => plc.TryReadBytes(out outByte, out inByte));
+            if (!_liveTimer.IsEnabled)
+                return;
+
+            PlcSettings p = _settings.Plc;
+            SetBit(OutputBits[0], ok, outByte, p.LampBit);
+            SetBit(OutputBits[1], ok, outByte, p.PistonBit);
+            SetBit(OutputBits[2], ok, outByte, p.StampBit);
+            SetBit(OutputBits[3], ok, outByte, p.AuxBit);
+            SetBit(InputBits[0], ok, inByte, p.StartBit);
+            SetBit(InputBits[1], ok, inByte, p.ResetBit);
+            PlcLiveStatus = ok ? string.Empty : Loc.T("set.plc.notconnected");
+        }
+        finally
+        {
+            _liveBusy = false;
+        }
+    }
+
+    private static void SetBit(BitItem item, bool valid, byte bits, int bit) =>
+        item.IsOn = valid && bit is >= 0 and <= 7 && InputEdges.IsSet(bits, bit);
+
+    /// <summary>Sends <see cref="UartInput"/> (hex bytes or text) through the UART device.</summary>
+    [RelayCommand]
+    private void SendUart()
+    {
+        if (_uart is null)
+        {
+            StatusText = Loc.T("set.uart.notenabled");
+            return;
+        }
+
+        byte[] data;
+        if (UartHex)
+        {
+            if (!TryParseHex(UartInput, out data))
+            {
+                StatusText = Loc.T("set.uart.badhex");
+                return;
+            }
+        }
+        else
+        {
+            data = Encoding.UTF8.GetBytes(UartInput ?? string.Empty);
+        }
+
+        if (data.Length == 0)
+            return;
+
+        if (!_uart.TrySend(data))
+        {
+            StatusText = Loc.T("set.uart.notconnected");
+            IoStatus = IoStatusText();
+            return;
+        }
+
+        AddUartLine("TX", data);
+        StatusText = Loc.T("set.uart.sent");
+    }
+
+    [RelayCommand]
+    private void ClearUartLog() => UartLog.Clear();
+
+    private void OnUartBytes(byte[] data)
+    {
+        Dispatcher? dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+            return;
+        dispatcher.BeginInvoke(new Action(() => AddUartLine("RX", data)));
+    }
+
+    private void AddUartLine(string dir, byte[] data)
+    {
+        string ascii = new(data.Select(b => b is >= 32 and < 127 ? (char)b : '.').ToArray());
+        UartLog.Insert(0, $"{DateTime.Now:HH:mm:ss.fff}  {dir}  {Convert.ToHexString(data)}  |{ascii}|");
+        while (UartLog.Count > UartLogLines)
+            UartLog.RemoveAt(UartLog.Count - 1);
+    }
+
+    /// <summary>Parses "48 65 6C", "0x48,0x65" or "48656C" into bytes.</summary>
+    internal static bool TryParseHex(string? text, out byte[] bytes)
+    {
+        bytes = Array.Empty<byte>();
+        var sb = new StringBuilder();
+        foreach (string token in (text ?? string.Empty).Split(new[] { ' ', ',', ';', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            sb.Append(token.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? token[2..] : token);
+
+        string hex = sb.ToString();
+        if (hex.Length == 0 || hex.Length % 2 != 0 || !hex.All(Uri.IsHexDigit))
+            return false;
+
+        bytes = Convert.FromHexString(hex);
+        return true;
+    }
+
     /// <summary>Writes all outputs OFF once (safe test pattern) and reports the link state.</summary>
     [RelayCommand]
     private async Task TestIoAsync()
@@ -385,7 +558,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void Dispose() => DetachCamera();
+    public void Dispose()
+    {
+        _liveTimer.Stop();
+        _liveTimer.Tick -= OnLiveTick;
+        if (_uart is not null)
+            _uart.BytesReceived -= OnUartBytes;
+        DetachCamera();
+    }
 
     private string IoStatusText() =>
         string.Join("   ", _io.Devices.Select(d =>

@@ -59,6 +59,24 @@
             <Setter Property="Margin" Value="0,8,0,6"/>
             <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
         </Style>
+        <!-- One live bit: LED + name. Green when set. -->
+        <DataTemplate x:Key="BitTemplate">
+            <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                <Ellipse Width="16" Height="16" Stroke="{StaticResource BrushMuted}" StrokeThickness="1" Margin="0,0,6,0">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{StaticResource BrushBackground}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOn}" Value="True">
+                                    <Setter Property="Fill" Value="{StaticResource BrushOk}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushText}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid Margin="12">
@@ -209,7 +227,8 @@
             </TabItem>
 
             <!-- PLC: Siemens S7 link -->
-            <TabItem Header="{Binding [set.tab.plc], Source={x:Static app:Loc.Instance}}">
+            <TabItem Header="{Binding [set.tab.plc], Source={x:Static app:Loc.Instance}}"
+                     IsVisibleChanged="PlcTab_IsVisibleChanged">
                 <StackPanel Margin="12">
                     <CheckBox Content="Enabled" IsChecked="{Binding Settings.Plc.Enabled, Mode=TwoWay}"/>
                     <Grid>
@@ -245,9 +264,24 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="{Binding [set.conn.connect], Source={x:Static app:Loc.Instance}}" Command="{Binding ConnectIoCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.conn.test], Source={x:Static app:Loc.Instance}}" Command="{Binding TestIoCommand}"/>
+                        <Button Content="{Binding [set.conn.test], Source={x:Static app:Loc.Instance}}" Command="{Binding TestIoCommand}" Margin="0,0,8,0"/>
+                        <Button Content="{Binding [set.conn.disconnect], Source={x:Static app:Loc.Instance}}" Command="{Binding DisconnectIoCommand}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding IoStatus}" Margin="0,12,0,0" FontSize="15"/>
+
+                    <!-- Live bits, refreshed every 200 ms while this tab is visible. -->
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.live], Source={x:Static app:Loc.Instance}}" Margin="0,16,0,4"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.out], Source={x:Static app:Loc.Instance}}"/>
+                        <ItemsControl ItemsSource="{Binding OutputBits}" ItemTemplate="{StaticResource BitTemplate}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.in], Source={x:Static app:Loc.Instance}}" Margin="24,0,0,0"/>
+                        <ItemsControl ItemsSource="{Binding InputBits}" ItemTemplate="{StaticResource BitTemplate}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                    <TextBlock Text="{Binding PlcLiveStatus}" Foreground="{StaticResource BrushMuted}" Margin="0,6,0,0"/>
                 </StackPanel>
             </TabItem>
 
@@ -278,6 +312,21 @@
                         <Button Content="{Binding [set.conn.test], Source={x:Static app:Loc.Instance}}" Command="{Binding TestIoCommand}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding IoStatus}" Margin="0,12,0,0" FontSize="15"/>
+
+                    <!-- Send box: text or hex bytes. -->
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.uart.sendbox], Source={x:Static app:Loc.Instance}}" Margin="0,16,0,4"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding UartInput, UpdateSourceTrigger=PropertyChanged}" MinWidth="320" Margin="0,0,8,0"/>
+                        <CheckBox Content="{Binding [set.uart.hex], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding UartHex}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Button Content="{Binding [set.uart.send], Source={x:Static app:Loc.Instance}}" Command="{Binding SendUartCommand}" Margin="0,0,8,0"/>
+                        <Button Content="{Binding [set.uart.clear], Source={x:Static app:Loc.Instance}}" Command="{Binding ClearUartLogCommand}"/>
+                    </StackPanel>
+
+                    <!-- Receive log: newest first, last 50 lines. -->
+                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.uart.receive], Source={x:Static app:Loc.Instance}}" Margin="0,12,0,4"/>
+                    <ListBox ItemsSource="{Binding UartLog}" Height="160" FontFamily="Consolas"
+                             Background="{StaticResource BrushPanel}" Foreground="{StaticResource BrushText}"
+                             BorderBrush="{StaticResource BrushMuted}"/>
                 </StackPanel>
             </TabItem>
 

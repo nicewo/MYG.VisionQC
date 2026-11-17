@@ -48,6 +48,15 @@ public partial class SettingsWindow : Window
         window.ShowDialog();
     }
 
+    /// <summary>PLC live bits refresh (200 ms) only while the PLC tab is visible.</summary>
+    private void PlcTab_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true)
+            _vm.StartLiveView();
+        else
+            _vm.StopLiveView();
+    }
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     /// <summary>Re-renders the ROI overlay and grid after a drag/resize on the preview.</summary>

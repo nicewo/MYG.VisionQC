@@ -35,7 +35,7 @@ Legend: ✅ ok · ❌ deviation · TODO = left for a later task
 - ✅ NotchLength — 15 rows / 30 px confirm / from y=10 / 14 px probe; µm formula; "Sol/Sağ kol: x.x mm" shown 10 s (`MainViewModel`).
 - ✅ BottomProbe — W/3, 2W/3 bottom-up, Value/Value2, always pass.
 - ✅ Difference — |A−B| from earlier ROIs.
-- ❌ ReferenceAlign — returns Pass=false when an edge is not found (SPEC: always pass). Pinned by `ReferenceAlignTests` line 50, so it is a deliberate choice → TODO: decide (spec change vs code change). Transform/shift of later ROIs on same camera + clamp ✅.
+- ✅ ReferenceAlign — Pass=false + Text "referans bulunamadı" when an edge is not found (SPEC updated to match; pinned by `ReferenceAlignTests.NoDarkPixel_Fails`). Transform/shift of later ROIs on same camera + clamp ✅.
 - ✅ Qr — binarise with Threshold, ZXing QR+DataMatrix+Code128, pass if contains Expected, text shown.
 - ✅ ExternalQr — `ExternalQrTimeoutS`, >20 wrong lines fail, BEKLENİYOR, Aux=1 while waiting.
 - ✅ ButtonWait — BEKLENİYOR, Lamp/Piston/Aux=1, timeout = Threshold s.
@@ -43,10 +43,11 @@ Legend: ✅ ok · ❌ deviation · TODO = left for a later task
 ## S5 Screens
 - ✅ Operator: borderless, maximized, drag via top bar; logo + product + clock; clock click toggles camera; banner; QR line; status line; footer "© MYG Tech".
 - ❌→✅ Admin "Photo" button text was hardcoded English → now `Loc` key `ui.photo` (fixed).
-- ❌ TODO: Admin-only "ROI edit" entry on operator screen not found (only via Settings).
+- ✅ Admin-only "ROI Düzenle" toggle on operator screen → `CameraView.IsEditMode`; toggle-off asks to save to the active recipe (No restores the geometry snapshot; not allowed while a cycle runs).
 - ✅ Settings tabs General/ROIs/Cameras/PLC/UART/Results exist, password-protected.
-- ❌ TODO: PLC tab has Connect + Test but no Disconnect and no live bit view.
-- ❌ TODO: UART tab has Connect + Test but no Send/Receive test.
+- ✅ PLC tab: Connect + Test + Disconnect (pauses auto-reconnect until Connect) and live bit view (Lamp/Piston/Stamp/Aux, Start/Reset), 200 ms while the tab is visible.
+- ✅ UART tab: Send box (text or HEX) + Receive log (last 50 timestamped lines, newest first).
+- ❌ TODO: `MainWindow.OpenSettingsStub` is still a stub — nothing opens `SettingsWindow.OpenWithPassword`, so the Settings tabs are unreachable from F2.
 - ✅ Results: last-50 table + open log file.
 - ✅ Theme colours #1E1F24, #2D8CFF, #FF8A00, #2ECC71, #E74C3C in `Themes/Dark.xaml`.
 

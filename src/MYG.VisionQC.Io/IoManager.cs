@@ -18,6 +18,7 @@ public sealed class IoManager : IDisposable
     private CancellationTokenSource? _loopCts;
     private Task? _loopTask;
     private string _lastStatus = string.Empty;
+    private volatile bool _autoReconnectSuspended;
 
     /// <summary>Builds the manager from settings: enabled UART and/or PLC, else a <see cref="NullDevice"/>.</summary>
     public IoManager(AppSettings settings)
@@ -88,8 +89,26 @@ public sealed class IoManager : IDisposable
         RaiseStatusIfChanged();
     }
 
-    /// <summary>One reconnect pass: tries to connect every device that is down.</summary>
-    public async Task ReconnectPassAsync()
+    /// <summary>
+    /// Manual disconnect (Settings): closes every <see cref="IDisconnectable"/> device and pauses the
+    /// 2 s auto-reconnect until the next <see cref="ReconnectPassAsync"/> (Connect button).
+    /// </summary>
+    public void Disconnect()
+    {
+        _autoReconnectSuspended = true;
+        foreach (var device in _devices)
+            (device as IDisconnectable)?.Disconnect();
+        RaiseStatusIfChanged();
+    }
+
+    /// <summary>One reconnect pass: tries to connect every device that is down. Also resumes auto-reconnect.</summary>
+    public Task ReconnectPassAsync()
+    {
+        _autoReconnectSuspended = false;
+        return ReconnectCoreAsync();
+    }
+
+    private async Task ReconnectCoreAsync()
     {
         foreach (var device in _devices)
         {
@@ -111,7 +130,8 @@ public sealed class IoManager : IDisposable
     {
         while (!ct.IsCancellationRequested)
         {
-            await ReconnectPassAsync();
+            if (!_autoReconnectSuspended)
+                await ReconnectCoreAsync();
             try
             {
                 await Task.Delay(ReconnectInterval, ct);
