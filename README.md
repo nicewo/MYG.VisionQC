@@ -1,0 +1,58 @@
+# MYG.VisionQC
+
+MYG.VisionQC is a multi-camera vision quality-control station for production lines. It inspects parts with a set of configurable measurement tools, drives PLC and serial outputs from the result, and keeps a full record of every scan. The software is built from years of field experience on real production floors, where reliability and operator clarity matter more than feature count.
+
+## Features
+
+- **21 measurement tools**: DarkCount, BrightCount, RedCount, MaxBrightRun, LeftEdgeRun, TopEdgeRun, EdgeAngleH, EdgeAngleV, TiltX100, SideAngleL, SideAngleR, GapRunL, GapRunR, VerticalGapMm, NotchLength, BottomProbe, Difference, ReferenceAlign, Qr, ExternalQr, ButtonWait
+- **Multi-camera** inspection with per-camera resolution and exposure settings
+- **Siemens S7 and UART I/O** for PLC handshake and serial output
+- **JSON recipes** per product: ROIs, functions, thresholds, limits, and parameters are stored per recipe
+- **NOK image archive**: failed scans are saved for later review
+- **Daily logs and SQLite** storage for results and traceability
+- **Demo mode** runs the full inspection flow without cameras or PLC hardware
+- **TR / EN** user interface
+
+## Architecture
+
+```mermaid
+flowchart LR
+    App["MYG.VisionQC.App<br/>(WPF UI, DI host)"] --> Core["MYG.VisionQC.Core<br/>(models, recipes, measurements, engine)"]
+    Camera["MYG.VisionQC.Camera<br/>(OpenCvSharp camera sources)"] --> Core
+    Io["MYG.VisionQC.Io<br/>(Sharp7 PLC, UART)"] --> Core
+    App --> Camera
+    App --> Io
+```
+
+- `Core` has no UI and no hardware references. Measurements are pure functions on grayscale images.
+- `Camera` and `Io` implement hardware access behind interfaces defined by the engine.
+
+## Quick start
+
+Requirements: .NET 8 SDK on Windows.
+
+```bash
+dotnet build MYG.VisionQC.sln
+dotnet run --project src/MYG.VisionQC.App
+```
+
+The application starts in **Demo mode** by default, so it runs without cameras or PLC.
+
+The default admin password is **`1234`**. Change it before using the station on a production line.
+
+## Screenshots
+
+![Operator screen](docs/img/operator.png)
+
+![Settings screen](docs/img/settings.png)
+
+## Roadmap
+
+- Modbus TCP
+- Omron and Delta PLC support
+- GigE cameras
+- AI-based anomaly detection
+
+## Contact
+
+MYG Tech
