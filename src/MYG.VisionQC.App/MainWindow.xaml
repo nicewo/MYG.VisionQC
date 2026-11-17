@@ -1,6 +1,7 @@
 ﻿<Window x:Class="MYG.VisionQC.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:MYG.VisionQC.App.Controls"
         Title="MYG VisionQC"
         WindowStyle="None"
         WindowState="Maximized"
@@ -38,7 +39,7 @@
 
         <!-- Camera view placeholder; the active camera view is hosted here. -->
         <Border Grid.Row="1" Background="#111216" Margin="12,8">
-            <ContentControl x:Name="CameraHost" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+            <controls:CameraView x:Name="CameraHost"/>
         </Border>
 
         <!-- Status banner. -->

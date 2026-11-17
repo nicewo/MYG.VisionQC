@@ -1,0 +1,15 @@
+<UserControl x:Class="MYG.VisionQC.App.Controls.CameraView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MYG.VisionQC.App.Controls"
+             Background="#111216"
+             HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <Grid>
+        <Image x:Name="FrameImage" Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="Linear"/>
+        <local:RoiAdorner x:Name="Adorner"/>
+        <TextBlock x:Name="PosText" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                   Margin="8,0,0,6" FontSize="14" IsHitTestVisible="False"
+                   Foreground="{StaticResource BrushMuted}"/>
+    </Grid>
+</UserControl>

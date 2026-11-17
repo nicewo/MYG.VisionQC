@@ -17,12 +17,6 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         DataContext = _vm;
-        CameraHost.Content = new TextBlock
-        {
-            Text = Loc.T("ui.camera_placeholder"),
-            FontSize = 32,
-            Foreground = (Brush)FindResource("BrushMuted"),
-        };
 
         Closed += (_, _) => _vm.Dispose();
     }
