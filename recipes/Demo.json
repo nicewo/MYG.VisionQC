@@ -1,0 +1,88 @@
+{
+  "Name": "Demo",
+  "Cameras": [
+    {
+      "Index": 0,
+      "Width": 640,
+      "Height": 480,
+      "Exposure": null
+    }
+  ],
+  "Rois": [
+    {
+      "Name": "DarkCount",
+      "CameraIndex": 0,
+      "X": 300,
+      "Y": 200,
+      "W": 30,
+      "H": 30,
+      "Function": "DarkCount",
+      "Threshold": 100,
+      "Min": 0,
+      "Max": 100,
+      "StopOnFail": false,
+      "Params": {}
+    },
+    {
+      "Name": "EdgeAngleH",
+      "CameraIndex": 0,
+      "X": 190,
+      "Y": 340,
+      "W": 250,
+      "H": 40,
+      "Function": "EdgeAngleH",
+      "Threshold": 100,
+      "Min": 0,
+      "Max": 2,
+      "StopOnFail": false,
+      "Params": {}
+    },
+    {
+      "Name": "GapRunL",
+      "CameraIndex": 0,
+      "X": 60,
+      "Y": 140,
+      "W": 131,
+      "H": 40,
+      "Function": "GapRunL",
+      "Threshold": 100,
+      "Min": 120,
+      "Max": 140,
+      "StopOnFail": false,
+      "Params": {}
+    },
+    {
+      "Name": "Qr",
+      "CameraIndex": 0,
+      "X": 470,
+      "Y": 290,
+      "W": 130,
+      "H": 130,
+      "Function": "Qr",
+      "Threshold": 128,
+      "Min": 0,
+      "Max": 1,
+      "StopOnFail": true,
+      "Params": {
+        "Expected": "001"
+      }
+    },
+    {
+      "Name": "Difference",
+      "CameraIndex": 0,
+      "X": 0,
+      "Y": 0,
+      "W": 10,
+      "H": 10,
+      "Function": "Difference",
+      "Threshold": 128,
+      "Min": 120,
+      "Max": 140,
+      "StopOnFail": false,
+      "Params": {
+        "A": "GapRunL",
+        "B": "DarkCount"
+      }
+    }
+  ]
+}
