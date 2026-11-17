@@ -1,0 +1,16 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/MYG.VisionQC.App/MYG.VisionQC.App.csproj" />
+    <Project Path="src/MYG.VisionQC.Camera/MYG.VisionQC.Camera.csproj" />
+    <Project Path="src/MYG.VisionQC.Core/MYG.VisionQC.Core.csproj" />
+    <Project Path="src/MYG.VisionQC.Io/MYG.VisionQC.Io.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MYG.VisionQC.Tests/MYG.VisionQC.Tests.csproj" />
+  </Folder>
+</Solution>

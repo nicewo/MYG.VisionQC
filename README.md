@@ -29,7 +29,7 @@ flowchart LR
 
 ## Quick start
 
-Requirements: .NET 8 SDK on Windows.
+Requirements: .NET 10 SDK, Windows 10/11, Visual Studio 2026 (or `dotnet` CLI).
 
 ```bash
 dotnet build MYG.VisionQC.sln

@@ -3,15 +3,14 @@
   <!-- Developer tool: generates synthetic demo images. Intentionally NOT part of MYG.VisionQC.sln. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>12</LangVersion>
     <RootNamespace>MYG.VisionQC.Tools.SampleGen</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Drawing.Common" Version="8.0.8" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.15" />
     <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
