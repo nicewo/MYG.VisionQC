@@ -23,8 +23,9 @@ function Invoke-Claude([string]$prompt, [string]$model, [int]$turns, [string]$lo
 }
 
 function Test-Build {
-    if (-not (Test-Path "MYG.VisionQC.sln")) { return @{ Ok = $false; Out = "MYG.VisionQC.sln missing" } }
-    $out = dotnet build MYG.VisionQC.sln -v q --nologo 2>&1 | Out-String
+    $sln = if (Test-Path "MYG.VisionQC.slnx") { "MYG.VisionQC.slnx" } elseif (Test-Path "MYG.VisionQC.sln") { "MYG.VisionQC.sln" } else { $null }
+    if (-not $sln) { return @{ Ok = $false; Out = "solution file missing" } }
+    $out = dotnet build $sln -v q --nologo 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) { return @{ Ok = $false; Out = $out } }
     if (Test-Path "tests\MYG.VisionQC.Tests") {
         $out = dotnet test tests\MYG.VisionQC.Tests --no-build -v q --nologo 2>&1 | Out-String
