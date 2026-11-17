@@ -1,0 +1,24 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm">
+      <Version>8.4.2</Version>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Hosting">
+      <Version>8.0.1</Version>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MYG.VisionQC.Core\MYG.VisionQC.Core.csproj" />
+    <ProjectReference Include="..\MYG.VisionQC.Camera\MYG.VisionQC.Camera.csproj" />
+    <ProjectReference Include="..\MYG.VisionQC.Io\MYG.VisionQC.Io.csproj" />
+  </ItemGroup>
+
+</Project>

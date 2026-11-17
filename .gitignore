@@ -1,0 +1,12 @@
+## .NET build output
+bin/
+obj/
+
+## Visual Studio
+.vs/
+*.user
+
+## Logs and runtime data
+logs/
+nok/
+results.db
