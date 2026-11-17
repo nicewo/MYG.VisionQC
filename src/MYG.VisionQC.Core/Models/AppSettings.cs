@@ -65,6 +65,6 @@ public class AppSettings
     /// <summary>"tr" or "en".</summary>
     public string Language { get; set; } = "tr";
 
-    public string ActiveRecipe { get; set; } = "default";
+    public string ActiveRecipe { get; set; } = "Demo";
     public CameraMode CameraMode { get; set; } = CameraMode.Demo;
 }

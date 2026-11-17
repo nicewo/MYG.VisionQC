@@ -146,10 +146,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
     }
 
+    private string _cameraStatus = string.Empty;
+
+    /// <summary>Admin unlocked in this session (shows the Photo button). Never persisted.</summary>
+    [ObservableProperty]
+    private bool _isAdmin;
+
+    /// <summary>Sets the camera start-up status line (empty clears it). Thread-safe.</summary>
+    public void SetCameraStatus(string text) =>
+        _dispatcher.BeginInvoke(new Action(() =>
+        {
+            _cameraStatus = text;
+            RefreshStatus();
+        }));
+
     private void RefreshStatus()
     {
         string key = _io.StatusText;
-        StatusText = string.IsNullOrEmpty(key) ? string.Empty : Loc.T(key);
+        string io = string.IsNullOrEmpty(key) ? string.Empty : Loc.T(key);
+        StatusText = string.IsNullOrEmpty(_cameraStatus) ? io
+            : string.IsNullOrEmpty(io) ? _cameraStatus
+            : $"{io} | {_cameraStatus}";
     }
 
     /// <summary>Maps the engine banner to the active language. NOK keeps the ROI names from the engine.</summary>

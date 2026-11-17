@@ -42,7 +42,24 @@ public partial class App : Application
         Loc.Language = services.GetRequiredService<AppSettings>().Language;
         services.GetRequiredService<IoManager>().Start();
 
-        MainWindow = services.GetRequiredService<MainWindow>();
+        var mainWindow = services.GetRequiredService<MainWindow>();
+        MainViewModel vm = services.GetRequiredService<MainViewModel>();
+        CameraManager cameras = services.GetRequiredService<CameraManager>();
+
+        // Fire-and-forget: a dead camera must not block the operator screen.
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await cameras.StartAllAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                vm.SetCameraStatus($"Camera: {ex.Message}");
+            }
+        });
+
+        MainWindow = mainWindow;
         MainWindow.Show();
     }
 
@@ -89,8 +106,8 @@ public partial class App : Application
         services.AddSingleton(_ => MeasurementRegistry.CreateDefault());
 
         // Active recipe is loaded once at startup; the camera manager and engine are built from it.
-        services.AddSingleton(sp => sp.GetRequiredService<RecipeStore>()
-            .Load(sp.GetRequiredService<AppSettings>().ActiveRecipe));
+        services.AddSingleton(sp => LoadActiveRecipe(
+            sp.GetRequiredService<RecipeStore>(), sp.GetRequiredService<AppSettings>()));
         services.AddSingleton(sp => new CameraManager(
             sp.GetRequiredService<Recipe>(),
             sp.GetRequiredService<AppSettings>().CameraMode,
@@ -128,6 +145,44 @@ public partial class App : Application
             sp.GetRequiredService<Recipe>(),
             logoPath));
         services.AddSingleton<MainWindow>();
+    }
+
+    /// <summary>
+    /// Loads the active recipe. Missing/unreadable file or zero cameras falls back to "Demo"; if that is
+    /// unusable too, an in-memory recipe with camera 0 and no ROIs is used so the app still opens.
+    /// On fallback <see cref="AppSettings.ActiveRecipe"/> is updated in memory only (not saved).
+    /// </summary>
+    private static Recipe LoadActiveRecipe(RecipeStore store, AppSettings settings)
+    {
+        const string fallbackName = "Demo";
+
+        Recipe? recipe = TryLoad(store, settings.ActiveRecipe);
+        if (recipe is not null)
+            return recipe;
+
+        settings.ActiveRecipe = fallbackName;
+        recipe = TryLoad(store, fallbackName);
+        if (recipe is not null)
+            return recipe;
+
+        return new Recipe
+        {
+            Name = fallbackName,
+            Cameras = new List<CameraConfig> { new() { Index = 0 } },
+        };
+    }
+
+    private static Recipe? TryLoad(RecipeStore store, string name)
+    {
+        try
+        {
+            Recipe recipe = store.Load(name);
+            return recipe.Cameras.Count > 0 ? recipe : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     /// <summary>Loads settings.json; writes the defaults to disk when the file does not exist yet.</summary>

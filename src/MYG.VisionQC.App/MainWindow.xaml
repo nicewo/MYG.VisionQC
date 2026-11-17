@@ -9,6 +9,9 @@
         Width="1280" Height="800"
         Background="{StaticResource BrushBackground}"
         KeyDown="Window_KeyDown">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -33,8 +36,13 @@
             <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontSize="28" FontWeight="SemiBold"
                        VerticalAlignment="Center" HorizontalAlignment="Center"/>
 
-            <TextBlock Grid.Column="2" Text="{Binding ClockText}" FontSize="26"
-                       VerticalAlignment="Center" Margin="0,0,24,0"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                <Button x:Name="PhotoButton" Content="Photo" FontSize="18" Padding="14,4" Margin="0,0,16,0"
+                        Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"
+                        Click="Photo_Click"/>
+                <TextBlock Text="{Binding ClockText}" FontSize="26" VerticalAlignment="Center"
+                           Cursor="Hand" MouseLeftButtonDown="Clock_MouseLeftButtonDown"/>
+            </StackPanel>
         </Grid>
 
         <!-- Camera view placeholder; the active camera view is hosted here. -->
