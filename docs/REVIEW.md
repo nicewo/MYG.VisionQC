@@ -47,7 +47,7 @@ Legend: ✅ ok · ❌ deviation · TODO = left for a later task
 - ✅ Settings tabs General/ROIs/Cameras/PLC/UART/Results exist, password-protected.
 - ✅ PLC tab: Connect + Test + Disconnect (pauses auto-reconnect until Connect) and live bit view (Lamp/Piston/Stamp/Aux, Start/Reset), 200 ms while the tab is visible.
 - ✅ UART tab: Send box (text or HEX) + Receive log (last 50 timestamped lines, newest first).
-- ❌ TODO: `MainWindow.OpenSettingsStub` is still a stub — nothing opens `SettingsWindow.OpenWithPassword`, so the Settings tabs are unreachable from F2.
+- ❌→✅ F2 + admin password now opens `SettingsWindow` (ViewModel via DI factory `Func<SettingsViewModel>`, fresh per opening).
 - ✅ Results: last-50 table + open log file.
 - ✅ Theme colours #1E1F24, #2D8CFF, #FF8A00, #2ECC71, #E74C3C in `Themes/Dark.xaml`.
 

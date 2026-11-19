@@ -144,6 +144,15 @@ public partial class App : Application
             sp.GetRequiredService<KeyboardScannerInput>(),
             sp.GetRequiredService<Recipe>(),
             logoPath));
+        // A fresh SettingsViewModel per opening; SettingsWindow disposes it on close.
+        services.AddSingleton<Func<SettingsViewModel>>(sp => () => new SettingsViewModel(
+            sp.GetRequiredService<AppSettings>(),
+            settingsPath,
+            sp.GetRequiredService<RecipeStore>(),
+            sp.GetRequiredService<InspectionEngine>(),
+            sp.GetRequiredService<IoManager>(),
+            sp.GetRequiredService<ResultLogger>(),
+            sp.GetRequiredService<CameraManager>()));
         services.AddSingleton<MainWindow>();
     }
 

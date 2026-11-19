@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     private readonly AppSettings _settings;
     private readonly Recipe _recipe;
     private readonly RecipeStore _store;
+    private readonly Func<SettingsViewModel> _createSettingsViewModel;
     private List<(Roi Roi, int X, int Y, int W, int H)>? _roiSnapshot;
     private readonly List<int> _cameraIndexes;
     private readonly object _outcomeGate = new();
@@ -36,8 +37,10 @@ public partial class MainWindow : Window
     private int _activePosition;
 
     public MainWindow(MainViewModel vm, KeyboardScannerInput input, CameraManager cameras,
-        InspectionEngine engine, AppSettings settings, Recipe recipe, RecipeStore store)
+        InspectionEngine engine, AppSettings settings, Recipe recipe, RecipeStore store,
+        Func<SettingsViewModel> createSettingsViewModel)
     {
+        _createSettingsViewModel = createSettingsViewModel ?? throw new ArgumentNullException(nameof(createSettingsViewModel));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         _input = input ?? throw new ArgumentNullException(nameof(input));
@@ -298,7 +301,7 @@ public partial class MainWindow : Window
                 return;
             case Key.F2:
                 if (PromptAdminPassword())
-                    OpenSettingsStub();
+                    OpenSettings();
                 break;
             case Key.F11:
                 ToggleFullscreen();
@@ -336,41 +339,10 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
-    /// <summary>Stub until the password-protected Settings window (SPEC S5) is implemented.</summary>
-    private void OpenSettingsStub()
+    /// <summary>Opens the Settings window (SPEC S5). Caller has already verified the admin password.</summary>
+    private void OpenSettings()
     {
-        var dialog = new Window
-        {
-            Title = Loc.T("ui.settings_title"),
-            Width = 480,
-            Height = 220,
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ResizeMode = ResizeMode.NoResize,
-            Background = (Brush)FindResource("BrushPanel"),
-        };
-
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock
-        {
-            Text = Loc.T("ui.settings_stub"),
-            TextWrapping = TextWrapping.Wrap,
-            FontSize = 18,
-            Margin = new Thickness(0, 0, 0, 24),
-        });
-
-        var close = new Button
-        {
-            Content = Loc.T("ui.close"),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            MinWidth = 120,
-            IsCancel = true,
-            IsDefault = true,
-        };
-        close.Click += (_, _) => dialog.Close();
-        panel.Children.Add(close);
-
-        dialog.Content = panel;
-        dialog.ShowDialog();
+        var window = new SettingsWindow(_createSettingsViewModel()) { Owner = this };
+        window.ShowDialog();
     }
 }

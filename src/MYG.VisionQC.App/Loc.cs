@@ -22,7 +22,6 @@ public sealed class Loc
         ["ui.notch_arm"] = ("Sol/Sağ kol", "Left/Right arm"),
         ["ui.camera_placeholder"] = ("Kamera görüntüsü", "Camera view"),
         ["ui.settings_title"] = ("Ayarlar", "Settings"),
-        ["ui.settings_stub"] = ("Ayarlar ekranı henüz hazır değil.", "Settings screen is not available yet."),
         ["ui.close"] = ("Kapat", "Close"),
         ["ui.photo"] = ("Fotoğraf", "Photo"),
 
