@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:MYG.VisionQC.App.Controls"
         xmlns:app="clr-namespace:MYG.VisionQC.App"
         Title="MYG VisionQC"
+        Icon="/Assets/myg-visionqc.ico"
         WindowStyle="None"
         WindowState="Maximized"
         ResizeMode="CanMinimize"
