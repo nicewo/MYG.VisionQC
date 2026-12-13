@@ -342,7 +342,22 @@ public partial class MainWindow : Window
     /// <summary>Opens the Settings window (SPEC S5). Caller has already verified the admin password.</summary>
     private void OpenSettings()
     {
-        var window = new SettingsWindow(_createSettingsViewModel()) { Owner = this };
-        window.ShowDialog();
+        SettingsViewModel? viewModel = null;
+        try
+        {
+            viewModel = _createSettingsViewModel();
+            var window = new SettingsWindow(viewModel) { Owner = this };
+            window.Icon = App.TryLoadAppIcon();
+            window.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            viewModel?.Dispose();
+            MessageBox.Show(
+                $"Ayarlar penceresi açılamadı.\n\n{ex}",
+                "MYG VisionQC — Ayarlar",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
     }
 }
