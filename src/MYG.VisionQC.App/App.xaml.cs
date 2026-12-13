@@ -24,10 +24,13 @@ public partial class App : Application
     private const string LogoFileName = "myg-logo.png";
 
     private IHost? _host;
+    private UpdateService? _updates;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        _updates = new UpdateService();
 
         string baseDir = AppContext.BaseDirectory;
         string logoPath = Path.Combine(baseDir, "Assets", LogoFileName);
@@ -60,6 +63,28 @@ public partial class App : Application
         });
 
         MainWindow = mainWindow;
+        MainWindow.ContentRendered += async (_, _) =>
+        {
+            if (_updates is null || !_updates.IsInstalled)
+                return;
+
+            if (!await _updates.CheckAndDownloadAsync())
+                return;
+
+            var answer = MessageBox.Show(
+                $"MYG VisionQC v{_updates.PendingVersion} indirildi.\n\nŞimdi kurulup uygulama yeniden başlatılsın mı?\nHayır derseniz güncelleme uygulama kapatıldığında kurulur.",
+                "MYG VisionQC — Güncelleme",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+
+            if (answer == MessageBoxResult.Yes)
+            {
+                _updates.ApplyAndRestart();
+                return;
+            }
+
+            _updates.ApplyOnExit();
+        };
         MainWindow.Show();
     }
 
