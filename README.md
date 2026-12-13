@@ -13,6 +13,14 @@ MYG.VisionQC is a multi-camera vision quality-control station for production lin
 - **Demo mode** runs the full inspection flow without cameras or PLC hardware
 - **TR / EN** user interface
 
+## Download
+
+**[Download the latest Windows x64 portable build](https://github.com/nicewo/MYG.VisionQC/releases/latest)**
+
+Extract the ZIP archive and run `MYG.VisionQC.App.exe`. The package is self-contained and includes the .NET runtime, sample images, and recipe files. Windows x64 is required.
+
+> First public portable build: v1.0.0. Change the default administrator password before connecting the application to a production line.
+
 ## Architecture
 
 ```mermaid
