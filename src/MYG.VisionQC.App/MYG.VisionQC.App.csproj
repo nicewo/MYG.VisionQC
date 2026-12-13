@@ -5,6 +5,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <StartupObject>MYG.VisionQC.App.Program</StartupObject>
+    <ApplicationIcon>Assets\myg-visionqc.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +23,14 @@
     <ProjectReference Include="..\MYG.VisionQC.Camera\MYG.VisionQC.Camera.csproj" />
     <ProjectReference Include="..\MYG.VisionQC.Io\MYG.VisionQC.Io.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\myg-visionqc.ico" />
+  </ItemGroup>
+
+  <Target Name="GenerateVisionQcAppIcon" BeforeTargets="PrepareForBuild">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\tools\GenerateAppIcon.ps1&quot;" />
+  </Target>
 
   <!-- Repo recipes and demo images next to the exe (SPEC S2/S3 paths are relative to the app folder). -->
   <ItemGroup>
