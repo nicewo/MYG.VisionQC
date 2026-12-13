@@ -4,7 +4,7 @@
         xmlns:app="clr-namespace:MYG.VisionQC.App"
         xmlns:controls="clr-namespace:MYG.VisionQC.App.Controls"
         Title="{Binding [ui.settings_title], Source={x:Static app:Loc.Instance}}"
-        Width="1180" Height="820" MinWidth="980" MinHeight="680" ResizeMode="CanResize" Icon="/Assets/myg-visionqc.ico"
+        Width="1180" Height="820" MinWidth="980" MinHeight="680" ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushBackground}">
     <Window.Resources>
