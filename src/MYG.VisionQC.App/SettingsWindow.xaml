@@ -4,12 +4,15 @@
         xmlns:app="clr-namespace:MYG.VisionQC.App"
         xmlns:controls="clr-namespace:MYG.VisionQC.App.Controls"
         Title="{Binding [ui.settings_title], Source={x:Static app:Loc.Instance}}"
-        Width="1280" Height="820"
+        Width="1180" Height="820" MinWidth="980" MinHeight="680" ResizeMode="CanResize" Icon="/Assets/myg-visionqc.ico"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushBackground}">
     <Window.Resources>
         <Style TargetType="TextBox">
-            <Setter Property="Background" Value="{StaticResource BrushPanel}"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="#FF17191D"/>
             <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrushMuted}"/>
             <Setter Property="Padding" Value="4,2"/>
@@ -17,7 +20,11 @@
             <Setter Property="MinWidth" Value="110"/>
         </Style>
         <Style TargetType="ComboBox">
-            <Setter Property="Margin" Value="0,2,12,6"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+            <Setter Property="Background" Value="#FF25282E"/>
+            <Setter Property="Margin" Value="0,2,12,8"/>
             <Setter Property="MinWidth" Value="140"/>
         </Style>
         <Style TargetType="CheckBox">
@@ -44,17 +51,30 @@
             <Setter Property="Padding" Value="6,4"/>
         </Style>
         <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
+            <Setter Property="Background" Value="{StaticResource BrushPanel}"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+        </Style>
+        <Style TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
-            <Setter Property="Padding" Value="16,6"/>
-            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Background" Value="#FF2B2E34"/>
+            <Setter Property="BorderBrush" Value="#FF454A54"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Cursor" Value="Hand"/>
         </Style>
         <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="Margin" Value="0,2,8,6"/>
+            <Setter Property="Margin" Value="0,2,10,8"/>
             <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
         </Style>
         <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,8,0,6"/>
             <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
@@ -104,11 +124,12 @@
                     </WrapPanel>
 
                     <TextBlock Style="{StaticResource Section}" Text="{Binding [set.delays], Source={x:Static app:Loc.Instance}}"/>
-                    <Grid>
+                    <Grid Margin="0,2,0,0">
+                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="165"/><ColumnDefinition Width="150"/>
+                            <ColumnDefinition Width="155"/><ColumnDefinition Width="150"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="PreScanMs"/>
                         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Delays.PreScanMs}"/>
@@ -231,11 +252,12 @@
                      IsVisibleChanged="PlcTab_IsVisibleChanged">
                 <StackPanel Margin="12">
                     <CheckBox Content="Enabled" IsChecked="{Binding Settings.Plc.Enabled, Mode=TwoWay}"/>
-                    <Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="110"/><ColumnDefinition Width="170"/>
+                            <ColumnDefinition Width="110"/><ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="110"/><ColumnDefinition Width="130"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="Ip"/>
                         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Plc.Ip}" MinWidth="160"/>
@@ -289,10 +311,11 @@
             <TabItem Header="{Binding [set.tab.uart], Source={x:Static app:Loc.Instance}}">
                 <StackPanel Margin="12">
                     <CheckBox Content="Enabled" IsChecked="{Binding Settings.Uart.Enabled, Mode=TwoWay}"/>
-                    <Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="120"/><ColumnDefinition Width="180"/>
+                            <ColumnDefinition Width="120"/><ColumnDefinition Width="180"/>
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="Port"/>
                         <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Uart.Port}"/>
