@@ -62,6 +62,7 @@ public partial class App : Application
             }
         });
 
+        mainWindow.Icon = TryLoadAppIcon();
         MainWindow = mainWindow;
         MainWindow.ContentRendered += async (_, _) =>
         {
@@ -215,6 +216,27 @@ public partial class App : Application
         }
         catch (Exception)
         {
+            return null;
+        }
+    }
+
+    internal static ImageSource? TryLoadAppIcon()
+    {
+        try
+        {
+            var resource = Application.GetResourceStream(
+                new Uri("pack://application:,,,/Assets/myg-visionqc.ico", UriKind.Absolute));
+            if (resource is null)
+                return null;
+
+            using Stream stream = resource.Stream;
+            BitmapFrame icon = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            icon.Freeze();
+            return icon;
+        }
+        catch (Exception)
+        {
+            // A missing optional icon must never prevent the operator or settings window from opening.
             return null;
         }
     }
