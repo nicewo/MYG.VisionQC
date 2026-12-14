@@ -40,7 +40,7 @@ flowchart LR
 Requirements: .NET 10 SDK, Windows 10/11, Visual Studio 2026 (or `dotnet` CLI).
 
 ```bash
-dotnet build MYG.VisionQC.sln
+dotnet build MYG.VisionQC.slnx
 dotnet run --project src/MYG.VisionQC.App
 ```
 

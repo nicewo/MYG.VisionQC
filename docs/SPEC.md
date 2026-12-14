@@ -49,6 +49,4 @@ All work on the ROI crop. Return `Value` (int unless noted) + overlay (lines/poi
 | ButtonWait | banner BEKLENİYOR, Lamp/Piston/Aux=1; wait start trigger up to Threshold*1 s (Threshold reused as seconds); timeout → fail |
 
 ## S5. Screens
-- **Operator (MainWindow, fullscreen, borderless, draggable)**: top bar logo "MYG Tech" + product name + clock; centre camera view (active camera, click clock to toggle camera) with ROI overlays green/red + measured values; huge status banner; QR text line; connection status; footer "© MYG Tech". Admin-only: Photo (save frame), ROI edit.
-- **Settings (password)**: tabs General (recipe select/new/copy, delays grid, language, camera mode), ROIs (grid + live preview; drag/resize on image; Add/Remove/Up/Down; function dropdown; params editor), Cameras (index, resolution, apply to all), PLC (fields, Connect/Disconnect, live bit view, Save), UART (port/baud, Send/Receive test, Save), Results (last 50 scans table: Id, Camera, ROI, Value, Min, Max, Pass; open log file).
-- Theme: dark anthracite #1E1F24, electric blue #2D8CFF, lightning orange #FF8A00, OK green #2ECC71, NOK red #E74C3C.
+See `docs/UI.md` (authoritative for all screens, layout, colours and display names).
