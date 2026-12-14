@@ -52,12 +52,20 @@ public class PlcSettings
     public int ResetBit { get; set; } = 1;
 }
 
+/// <summary>Operator screen footer texts; empty values are not shown.</summary>
+public class BrandingSettings
+{
+    public string Email { get; set; } = string.Empty;
+    public string Website { get; set; } = string.Empty;
+}
+
 /// <summary>Application settings stored as settings.json (SPEC S3).</summary>
 public class AppSettings
 {
     public DelaySettings Delays { get; set; } = new();
     public UartSettings Uart { get; set; } = new();
     public PlcSettings Plc { get; set; } = new();
+    public BrandingSettings Branding { get; set; } = new();
 
     /// <summary>SHA256 hex of the admin password. Default is the hash of "1234".</summary>
     public string AdminPasswordHash { get; set; } = PasswordHasher.Hash("1234");

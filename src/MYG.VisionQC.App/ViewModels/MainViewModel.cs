@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Windows;
@@ -45,6 +46,36 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImageSource? _logoSource;
 
+    [ObservableProperty]
+    private ImageSource? _customerLogoSource;
+
+    [ObservableProperty]
+    private string _connectedText = string.Empty;
+
+    [ObservableProperty]
+    private string _cycleTimeText = string.Empty;
+
+    [ObservableProperty]
+    private string _notchText = string.Empty;
+
+    [ObservableProperty]
+    private string _cameraLabel = string.Empty;
+
+    [ObservableProperty]
+    private string _emailText = string.Empty;
+
+    [ObservableProperty]
+    private string _websiteText = string.Empty;
+
+    [ObservableProperty]
+    private string _copyrightText = string.Empty;
+
+    /// <summary>Still image that replaces the live camera for display and cycles; null = live.</summary>
+    [ObservableProperty]
+    private GrayImage? _testImage;
+
+    private long _cycleStart;
+
     public MainViewModel(InspectionEngine engine, IoManager io, KeyboardScannerInput input, Recipe recipe, string logoPath)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
@@ -81,14 +112,47 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _clock.Stop();
         _clock.Tick -= OnClockTick;
-        _tempTimer?.Stop();
+        _notchTimer?.Stop();
         _engine.StateChanged -= OnEngineStateChanged;
         _engine.RoiResultProduced -= OnRoiResultProduced;
         _io.StatusChanged -= OnIoStatusChanged;
     }
 
-    private void OnEngineStateChanged(object? sender, EventArgs e) =>
+    /// <summary>(Re)loads footer texts and the customer logo (branding/customer.png next to the exe).</summary>
+    public void RefreshBranding(BrandingSettings? branding)
+    {
+        EmailText = branding?.Email ?? string.Empty;
+        WebsiteText = branding?.Website ?? string.Empty;
+        CustomerLogoSource = LoadLogo(Path.Combine(AppContext.BaseDirectory, "branding", "customer.png"));
+    }
+
+    private void OnEngineStateChanged(object? sender, EventArgs e)
+    {
+        MeasureCycle(_engine.State);
         _dispatcher.BeginInvoke(new Action(RefreshBanner));
+    }
+
+    /// <summary>Cycle time from Started to Ok/Nok. Runs on the raising thread so queued UI work does not skew it.</summary>
+    private void MeasureCycle(EngineState state)
+    {
+        if (state is EngineState.Started)
+        {
+            _cycleStart = Stopwatch.GetTimestamp();
+            return;
+        }
+
+        if (_cycleStart == 0 || state is EngineState.Scanning or EngineState.Waiting)
+            return;
+
+        if (state is EngineState.Ok or EngineState.Nok)
+        {
+            long ms = (long)Stopwatch.GetElapsedTime(_cycleStart).TotalMilliseconds;
+            string text = $"{Loc.T("ui.cycle_time")}: {ms} ms";
+            _dispatcher.BeginInvoke(new Action(() => CycleTimeText = text));
+        }
+
+        _cycleStart = 0;
+    }
 
     private void OnRoiResultProduced(Roi roi, GrayImage image, MeasurementResult result)
     {
@@ -96,7 +160,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             // SPEC S4 NotchLength: show "Sol/Sağ kol: x.x mm" for 10 s.
             string notch = $"{Loc.T("ui.notch_arm")}: {result.Text}";
-            _dispatcher.BeginInvoke(new Action(() => ShowTemporary(notch, TimeSpan.FromSeconds(10))));
+            _dispatcher.BeginInvoke(new Action(() => ShowNotch(notch)));
             return;
         }
 
@@ -109,20 +173,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _dispatcher.BeginInvoke(new Action(() => QrText = text));
     }
 
-    private DispatcherTimer? _tempTimer;
+    private DispatcherTimer? _notchTimer;
 
-    /// <summary>Shows <paramref name="text"/> on the QR text line and clears it after <paramref name="duration"/>.</summary>
-    private void ShowTemporary(string text, TimeSpan duration)
+    /// <summary>Shows <paramref name="text"/> in the status strip and clears it after 10 s.</summary>
+    private void ShowNotch(string text)
     {
-        _tempTimer?.Stop();
-        QrText = text;
-        _tempTimer = new DispatcherTimer { Interval = duration };
-        _tempTimer.Tick += (_, _) =>
+        _notchTimer?.Stop();
+        NotchText = text;
+        _notchTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        _notchTimer.Tick += (_, _) =>
         {
-            _tempTimer?.Stop();
-            if (QrText == text) QrText = string.Empty;
+            _notchTimer?.Stop();
+            NotchText = string.Empty;
         };
-        _tempTimer.Start();
+        _notchTimer.Start();
     }
 
     private void OnIoStatusChanged(object? sender, EventArgs e) =>
@@ -130,8 +194,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnClockTick(object? sender, EventArgs e) => UpdateClock();
 
-    private void UpdateClock() =>
-        ClockText = DateTime.Now.ToString("dd.MM.yyyy  HH:mm:ss", CultureInfo.InvariantCulture);
+    private void UpdateClock()
+    {
+        DateTime now = DateTime.Now;
+        ClockText = now.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+        CopyrightText = $"© {now.Year} MYG Tech — {Loc.T("ui.rights")}";
+    }
 
     private void RefreshBanner()
     {
@@ -142,7 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             EngineState.Ready => Resource("BrushOrange"),
             EngineState.Ok => Resource("BrushOk"),
             EngineState.Nok or EngineState.NoPart => Resource("BrushNok"),
-            _ => Resource("BrushAccent"),
+            _ => Resource("BrushBusy"),
         };
     }
 
@@ -167,6 +235,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StatusText = string.IsNullOrEmpty(_cameraStatus) ? io
             : string.IsNullOrEmpty(io) ? _cameraStatus
             : $"{io} | {_cameraStatus}";
+
+        ConnectedText = _io.IsConnected
+            ? string.Join(", ", _io.Devices
+                .Select(d => d switch { S7Device => "ui.plc_connected", UartDevice => "ui.uart_connected", _ => null })
+                .OfType<string>()
+                .Select(Loc.T))
+            : string.Empty;
     }
 
     /// <summary>Maps the engine banner to the active language. NOK keeps the ROI names from the engine.</summary>
@@ -198,12 +273,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!File.Exists(path))
             return null;
 
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.UriSource = new Uri(path, UriKind.Absolute);
-        bitmap.EndInit();
-        bitmap.Freeze();
-        return bitmap;
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception)
+        {
+            return null; // a broken logo file must not stop the operator screen
+        }
     }
 }

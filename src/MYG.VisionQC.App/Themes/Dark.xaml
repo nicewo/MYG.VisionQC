@@ -3,13 +3,16 @@
 
     <!-- MYG Tech dark industrial theme (SPEC S5) -->
     <SolidColorBrush x:Key="BrushBackground" Color="#1E1F24"/>
-    <SolidColorBrush x:Key="BrushPanel" Color="#2A2C33"/>
+    <SolidColorBrush x:Key="BrushPanel" Color="#262833"/>
     <SolidColorBrush x:Key="BrushText" Color="#F2F2F2"/>
-    <SolidColorBrush x:Key="BrushMuted" Color="#9AA0A6"/>
+    <SolidColorBrush x:Key="BrushMuted" Color="#8A90A6"/>
     <SolidColorBrush x:Key="BrushAccent" Color="#2D8CFF"/>
-    <SolidColorBrush x:Key="BrushOrange" Color="#FF8A00"/>
+    <SolidColorBrush x:Key="BrushOrange" Color="#FF9600"/>
     <SolidColorBrush x:Key="BrushOk" Color="#2ECC71"/>
     <SolidColorBrush x:Key="BrushNok" Color="#E74C3C"/>
+    <SolidColorBrush x:Key="BrushBusy" Color="#2D8CFF"/>
+    <SolidColorBrush x:Key="BrushHeader" Color="#1B2735"/>
+    <SolidColorBrush x:Key="BrushBorder" Color="#33364A"/>
 
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
@@ -22,6 +25,32 @@
         <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
         <Setter Property="FontFamily" Value="Segoe UI"/>
         <Setter Property="Padding" Value="16,6"/>
+    </Style>
+
+    <!-- Small outline button (operator screen admin actions). Never focusable: Space must stay "start". -->
+    <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Width" Value="75"/>
+        <Setter Property="Height" Value="23"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Chrome" Background="Transparent" BorderThickness="1" CornerRadius="4"
+                            BorderBrush="{StaticResource BrushBorder}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Chrome" Property="Background" Value="{StaticResource BrushPanel}"/>
+                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
 </ResourceDictionary>

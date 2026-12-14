@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using MYG.VisionQC.App.Services;
 using MYG.VisionQC.App.ViewModels;
 using MYG.VisionQC.Camera;
@@ -28,20 +29,17 @@ public partial class MainWindow : Window
     private readonly InspectionEngine _engine;
     private readonly AppSettings _settings;
     private readonly Recipe _recipe;
-    private readonly RecipeStore _store;
     private readonly Func<SettingsViewModel> _createSettingsViewModel;
-    private List<(Roi Roi, int X, int Y, int W, int H)>? _roiSnapshot;
     private readonly List<int> _cameraIndexes;
     private readonly object _outcomeGate = new();
     private readonly List<RoiOutcome> _outcomes = new();
     private int _activePosition;
 
     public MainWindow(MainViewModel vm, KeyboardScannerInput input, CameraManager cameras,
-        InspectionEngine engine, AppSettings settings, Recipe recipe, RecipeStore store,
+        InspectionEngine engine, AppSettings settings, Recipe recipe,
         Func<SettingsViewModel> createSettingsViewModel)
     {
         _createSettingsViewModel = createSettingsViewModel ?? throw new ArgumentNullException(nameof(createSettingsViewModel));
-        _store = store ?? throw new ArgumentNullException(nameof(store));
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
         _input = input ?? throw new ArgumentNullException(nameof(input));
         _cameras = cameras ?? throw new ArgumentNullException(nameof(cameras));
@@ -49,8 +47,6 @@ public partial class MainWindow : Window
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _recipe = recipe ?? throw new ArgumentNullException(nameof(recipe));
         InitializeComponent();
-        RoiEditButton.Content = Loc.T("ui.roi_edit");
-
         DataContext = _vm;
 
         TextInput += (_, e) => _input.HandleText(e.Text.Length > 0 ? e.Text[0] : '\0');
@@ -61,6 +57,7 @@ public partial class MainWindow : Window
         _engine.RoiResultProduced += OnRoiResultProduced;
         _engine.StateChanged += OnEngineStateChanged;
         ApplyActiveCamera();
+        _vm.RefreshBranding(_settings.Branding);
 
         Closed += (_, _) =>
         {
@@ -81,6 +78,9 @@ public partial class MainWindow : Window
         CameraHost.SetFrame(null);
         CameraHost.SetResults(null);
         CameraHost.Refresh();
+        _vm.CameraLabel = _cameraIndexes.Count > 1
+            ? $"{Loc.T("ui.camera")} {_activePosition + 1}/{_cameraIndexes.Count}"
+            : string.Empty;
     }
 
     private void OnFrameArrived(object? sender, GrayImage frame)
@@ -122,73 +122,6 @@ public partial class MainWindow : Window
         ApplyActiveCamera();
     }
 
-    /// <summary>
-    /// Admin ROI edit toggle. On → drag/resize enabled (geometry snapshot taken). Off → confirm dialog;
-    /// Yes saves the active recipe, No restores the snapshot.
-    /// </summary>
-    private void RoiEdit_Click(object sender, RoutedEventArgs e)
-    {
-        bool on = RoiEditButton.IsChecked == true;
-        if (on)
-        {
-            if (_engine.State is not EngineState.Ready)
-            {
-                RoiEditButton.IsChecked = false;
-                _vm.SetCameraStatus(Loc.T("ui.roi_save_busy"));
-                return;
-            }
-
-            _roiSnapshot = _recipe.Rois.Select(r => (r, r.X, r.Y, r.W, r.H)).ToList();
-            CameraHost.IsEditMode = true;
-            RoiEditButton.Content = Loc.T("ui.roi_edit_done");
-            return;
-        }
-
-        if (_engine.State is not EngineState.Ready)
-        {
-            // Keep editing; saving mid-cycle is not allowed.
-            RoiEditButton.IsChecked = true;
-            _vm.SetCameraStatus(Loc.T("ui.roi_save_busy"));
-            return;
-        }
-
-        MessageBoxResult answer = MessageBox.Show(this, Loc.T("ui.roi_save_confirm"), Loc.T("ui.roi_save_title"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-        if (answer == MessageBoxResult.Yes)
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(_recipe.Name))
-                    _recipe.Name = _settings.ActiveRecipe;
-                _store.Save(_recipe);
-                _vm.SetCameraStatus(string.Empty);
-            }
-            catch (Exception ex)
-            {
-                // Keep the edits on screen so nothing is lost; operator can retry.
-                RoiEditButton.IsChecked = true;
-                _vm.SetCameraStatus($"{Loc.T("ui.roi_save_failed")}: {ex.Message}");
-                return;
-            }
-        }
-        else if (_roiSnapshot is not null)
-        {
-            foreach (var (roi, x, y, w, h) in _roiSnapshot)
-            {
-                roi.X = x;
-                roi.Y = y;
-                roi.W = w;
-                roi.H = h;
-            }
-        }
-
-        _roiSnapshot = null;
-        CameraHost.IsEditMode = false;
-        CameraHost.Refresh();
-        RoiEditButton.Content = Loc.T("ui.roi_edit");
-    }
-
     private async void Photo_Click(object sender, RoutedEventArgs e)
     {
         ICameraSource? source = _cameras.Get(ActiveCameraIndex);
@@ -197,10 +130,11 @@ public partial class MainWindow : Window
 
         try
         {
-            GrayImage? frame = await GetLatestFrame(source);
+            // Save what is on screen: the test image while one is loaded.
+            GrayImage? frame = _vm.TestImage ?? await GetLatestFrame(source);
             if (frame is null)
             {
-                _vm.SetCameraStatus($"Photo: camera {source.Index} timeout");
+                _vm.SetCameraStatus($"{Loc.T("ui.photo")}: {Loc.T("ui.camera")} {source.Index} {Loc.T("ui.timeout")}");
                 return;
             }
 
@@ -211,8 +145,52 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _vm.SetCameraStatus($"Photo: {ex.Message}");
+            _vm.SetCameraStatus($"{Loc.T("ui.photo")}: {ex.Message}");
         }
+    }
+
+    /// <summary>Loads a PNG that replaces the live camera (display and cycles) until "Live" is pressed.</summary>
+    private void TestImage_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = $"{Loc.T("ui.image_files")} (*.png)|*.png" };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            _vm.TestImage = LoadImage(dialog.FileName);
+            ClearResults();
+            _vm.SetCameraStatus(string.Empty);
+        }
+        catch (Exception ex)
+        {
+            _vm.SetCameraStatus($"{Loc.T("ui.test_image")}: {ex.Message}");
+        }
+    }
+
+    private void Live_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.TestImage is null)
+            return;
+
+        _vm.TestImage = null;
+        ClearResults();
+    }
+
+    private void ClearResults()
+    {
+        lock (_outcomeGate) _outcomes.Clear();
+        CameraHost.SetResults(null);
+    }
+
+    private static GrayImage LoadImage(string path)
+    {
+        using FileStream stream = File.OpenRead(path);
+        BitmapFrame decoded = BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+        var converted = new FormatConvertedBitmap(decoded, PixelFormats.Rgb24, null, 0);
+        var rgb = new byte[converted.PixelWidth * converted.PixelHeight * 3];
+        converted.CopyPixels(rgb, converted.PixelWidth * 3, 0);
+        return GrayImage.FromRgb24(converted.PixelWidth, converted.PixelHeight, rgb);
     }
 
     /// <summary>Fresh frame of <paramref name="source"/> or null after a 2 s timeout.</summary>
@@ -349,6 +327,7 @@ public partial class MainWindow : Window
             var window = new SettingsWindow(viewModel) { Owner = this };
             window.Icon = App.TryLoadAppIcon();
             window.ShowDialog();
+            _vm.RefreshBranding(_settings.Branding);
         }
         catch (Exception ex)
         {

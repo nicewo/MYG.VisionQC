@@ -7,70 +7,154 @@
         WindowStyle="None"
         WindowState="Maximized"
         ResizeMode="CanMinimize"
-        Width="1280" Height="800"
+        Width="1280" Height="1024"
         Background="{StaticResource BrushBackground}"
         KeyDown="Window_KeyDown">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </Window.Resources>
     <Grid>
+        <!-- Star heights = old pixel heights on the 1280x1024 canvas. -->
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="140*"/>
+            <RowDefinition Height="85*"/>
+            <RowDefinition Height="737*"/>
+            <RowDefinition Height="32*"/>
+            <RowDefinition Height="30*"/>
         </Grid.RowDefinitions>
 
-        <!-- Top bar: logo, product name, clock. Drag by this bar. -->
-        <Grid Grid.Row="0" Background="{StaticResource BrushPanel}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
+        <!-- 1. Header: MYG Tech logo (start), product name, customer logo. Drag by this band. -->
+        <Grid Grid.Row="0" Background="{StaticResource BrushHeader}" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="294*"/>
+                <ColumnDefinition Width="692*"/>
+                <ColumnDefinition Width="294*"/>
             </Grid.ColumnDefinitions>
 
-            <Image Grid.Column="0" Source="{Binding LogoSource}" Height="56" Margin="12,6"
-                   Stretch="Uniform" Cursor="Hand" MouseLeftButtonDown="Logo_MouseLeftButtonDown"/>
+            <Viewbox Grid.Column="0" HorizontalAlignment="Left">
+                <Grid Width="294" Height="140">
+                    <Border Width="280" Height="60" Margin="7,0,0,0" HorizontalAlignment="Left"
+                            Background="Transparent" Cursor="Hand" MouseLeftButtonDown="Logo_MouseLeftButtonDown">
+                        <Image Source="{Binding LogoSource}" Stretch="Uniform" HorizontalAlignment="Left"/>
+                    </Border>
+                </Grid>
+            </Viewbox>
 
-            <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontSize="28" FontWeight="SemiBold"
-                       VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            <Viewbox Grid.Column="1">
+                <Grid Width="692" Height="140">
+                    <Viewbox StretchDirection="DownOnly" Margin="8,0">
+                        <TextBlock Text="{Binding ProductName}" FontSize="33.3" FontWeight="SemiBold" Foreground="White"/>
+                    </Viewbox>
+                </Grid>
+            </Viewbox>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
-                <ToggleButton x:Name="RoiEditButton" FontSize="18" Padding="14,4" Margin="0,0,16,0"
-                              Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"
-                              Click="RoiEdit_Click"/>
-                <Button x:Name="PhotoButton" Content="{Binding [ui.photo], Source={x:Static app:Loc.Instance}}" FontSize="18" Padding="14,4" Margin="0,0,16,0"
-                        Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}"
-                        Click="Photo_Click"/>
-                <TextBlock Text="{Binding ClockText}" FontSize="26" VerticalAlignment="Center"
-                           Cursor="Hand" MouseLeftButtonDown="Clock_MouseLeftButtonDown"/>
+            <Viewbox Grid.Column="2" HorizontalAlignment="Right">
+                <Grid Width="294" Height="140">
+                    <Image Width="280" Height="118" Margin="0,0,7,0" HorizontalAlignment="Right"
+                           Source="{Binding CustomerLogoSource}" Stretch="Uniform"/>
+                </Grid>
+            </Viewbox>
+        </Grid>
+
+        <!-- 2. Status banner with the admin buttons on the right. -->
+        <Grid Grid.Row="1">
+            <Viewbox>
+                <Grid Width="1280" Height="85">
+                    <Viewbox StretchDirection="DownOnly" Margin="100,0">
+                        <TextBlock Text="{Binding BannerText}" Foreground="{Binding BannerBrush}"
+                                   FontSize="53.3" FontWeight="SemiBold"/>
+                    </Viewbox>
+                </Grid>
+            </Viewbox>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="0,2,10,2"
+                     Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <Button Style="{StaticResource GhostButton}" Click="Photo_Click"
+                            Content="{Binding [ui.photo], Source={x:Static app:Loc.Instance}}"/>
+                    <Button Style="{StaticResource GhostButton}" Margin="0,3" Click="TestImage_Click"
+                            Content="{Binding [ui.test_image], Source={x:Static app:Loc.Instance}}"/>
+                    <Button Style="{StaticResource GhostButton}" Click="Live_Click"
+                            Content="{Binding [ui.live], Source={x:Static app:Loc.Instance}}"/>
+                </StackPanel>
+            </Viewbox>
+        </Grid>
+
+        <!-- 3. Scene: the frame colour is the status colour. -->
+        <Border Grid.Row="2" Margin="7,0" BorderThickness="10" CornerRadius="8"
+                BorderBrush="{Binding BannerBrush}" Background="Black">
+            <controls:CameraView x:Name="CameraHost" Background="Black" StillImage="{Binding TestImage}"/>
+        </Border>
+
+        <!-- 4. Status strip. -->
+        <Grid Grid.Row="3" Margin="10,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.Resources>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+                    <Setter Property="FontFamily" Value="Segoe UI"/>
+                    <Setter Property="FontSize" Value="13.3"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                </Style>
+            </Grid.Resources>
+
+            <DockPanel Grid.Column="0">
+                <TextBlock Margin="0,0,16,0" MaxWidth="260">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                            <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding QrText}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                    <Run Text="QR:"/>
+                    <Run Text="{Binding QrText, Mode=OneWay}"/>
+                </TextBlock>
+                <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="{StaticResource BrushOk}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ConnectedText}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <TextBlock Text="{Binding ConnectedText}"/>
+                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource BrushNok}"/>
+            </DockPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0">
+                <TextBlock Text="{Binding CycleTimeText}" Foreground="{StaticResource BrushMuted}"/>
+                <TextBlock Text="{Binding NotchText}" FontWeight="Bold" Margin="16,0,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                <TextBlock Text="{Binding CameraLabel}" Foreground="{StaticResource BrushMuted}" Margin="0,0,12,0"/>
+                <TextBlock Text="{Binding ClockText}" Cursor="Hand" MouseLeftButtonDown="Clock_MouseLeftButtonDown"/>
             </StackPanel>
         </Grid>
 
-        <!-- Camera view placeholder; the active camera view is hosted here. -->
-        <Border Grid.Row="1" Background="#111216" Margin="12,8">
-            <controls:CameraView x:Name="CameraHost"/>
-        </Border>
-
-        <!-- Status banner. -->
-        <Border Grid.Row="2" Background="{StaticResource BrushPanel}" Margin="12,0,12,8" Padding="16,24">
-            <TextBlock Text="{Binding BannerText}" Foreground="{Binding BannerBrush}"
-                       FontSize="112" FontWeight="Bold" TextAlignment="Center"
-                       TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
-
-        <!-- QR text line. -->
-        <TextBlock Grid.Row="3" Text="{Binding QrText}" FontSize="24" Margin="16,4"
-                   HorizontalAlignment="Left"/>
-
-        <!-- Connection status line (red when an output device is down). -->
-        <TextBlock Grid.Row="4" Text="{Binding StatusText}" FontSize="22" Margin="16,2"
-                   Foreground="{StaticResource BrushNok}" HorizontalAlignment="Left"/>
-
-        <!-- Footer. -->
-        <TextBlock Grid.Row="5" Text="© MYG Tech" FontSize="16" Foreground="{StaticResource BrushMuted}"
-                   Margin="16,4,16,8" HorizontalAlignment="Right"/>
+        <!-- 5. Footer. -->
+        <Grid Grid.Row="4" Background="{StaticResource BrushHeader}">
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="10,0">
+                <TextBlock Text="{Binding EmailText}" FontSize="16" Foreground="White"/>
+            </Viewbox>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center">
+                <TextBlock Text="{Binding CopyrightText}" FontSize="16" Foreground="White"/>
+            </Viewbox>
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right" Margin="10,0">
+                <TextBlock Text="{Binding WebsiteText}" FontSize="16" Foreground="White"/>
+            </Viewbox>
+        </Grid>
     </Grid>
 </Window>

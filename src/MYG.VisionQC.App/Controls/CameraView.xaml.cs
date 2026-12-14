@@ -27,7 +27,12 @@ public partial class CameraView : UserControl
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
             (d, e) => ((CameraView)d).Adorner.SelectedRoi = (Roi?)e.NewValue));
 
+    public static readonly DependencyProperty StillImageProperty = DependencyProperty.Register(
+        nameof(StillImage), typeof(GrayImage), typeof(CameraView),
+        new PropertyMetadata(null, (d, e) => ((CameraView)d).OnStillImageChanged()));
+
     private readonly DispatcherTimer _timer;
+    private bool _stillPending;
     private readonly object _gate = new();
     private GrayImage? _pendingFrame;
     private IReadOnlyList<RoiOutcome>? _pendingResults;
@@ -71,6 +76,20 @@ public partial class CameraView : UserControl
         set => SetValue(SelectedRoiProperty, value);
     }
 
+    /// <summary>When set, this image is shown and live frames are ignored.</summary>
+    public GrayImage? StillImage
+    {
+        get => (GrayImage?)GetValue(StillImageProperty);
+        set => SetValue(StillImageProperty, value);
+    }
+
+    private void OnStillImageChanged()
+    {
+        _stillPending = StillImage is not null;
+        // Back to live: drop the still picture at once, even if the camera delivers nothing.
+        if (StillImage is null) FrameImage.Source = null;
+    }
+
     /// <summary>Queues the latest frame for display. Thread-safe; older unrendered frames are dropped.</summary>
     public void SetFrame(GrayImage? frame)
     {
@@ -102,6 +121,12 @@ public partial class CameraView : UserControl
             hasResults = _resultsPending;
             if (hasResults) results = _pendingResults;
             _resultsPending = false;
+        }
+
+        if (StillImage is { } still)
+        {
+            frame = _stillPending ? still : null;
+            _stillPending = false;
         }
 
         if (frame is not null)

@@ -151,8 +151,11 @@ public partial class App : Application
         {
             CameraManager cameras = sp.GetRequiredService<CameraManager>();
             return new InspectionEngine(
-                index => cameras.Get(index)
-                    ?? throw new InvalidOperationException($"Camera {index} is not part of the active recipe."),
+                index => new StillImageCameraSource(
+                    cameras.Get(index)
+                        ?? throw new InvalidOperationException($"Camera {index} is not part of the active recipe."),
+                    // Resolved per grab: MainViewModel depends on the engine, so it cannot be injected here.
+                    () => sp.GetRequiredService<MainViewModel>().TestImage),
                 sp.GetRequiredService<IOutputDevice>(),
                 sp.GetRequiredService<MeasurementRegistry>(),
                 sp.GetRequiredService<AppSettings>(),
