@@ -1,74 +1,95 @@
 using System.Windows;
-using System.Windows.Threading;
+using System.Windows.Controls;
+using System.Windows.Input;
+using MYG.VisionQC.App.Controls;
+using MYG.VisionQC.App.Services;
 using MYG.VisionQC.App.ViewModels;
-using MYG.VisionQC.Core.Imaging;
-using MYG.VisionQC.Core.Models;
 
 namespace MYG.VisionQC.App;
 
-/// <summary>Settings window (SPEC S5). Opened only through <see cref="OpenWithPassword"/>.</summary>
+/// <summary>
+/// Non-modal settings window (UI spec U2). The operator window stays visible behind it; ROIs are edited
+/// on its camera image through <see cref="RoiPickService"/>.
+/// </summary>
 public partial class SettingsWindow : Window
 {
     private readonly SettingsViewModel _vm;
-    private readonly Action<GrayImage> _frameHandler;
+    private readonly RoiPickService _picker;
 
-    public SettingsWindow(SettingsViewModel vm)
+    public SettingsWindow(SettingsViewModel vm, RoiPickService picker)
     {
         _vm = vm ?? throw new ArgumentNullException(nameof(vm));
+        _picker = picker ?? throw new ArgumentNullException(nameof(picker));
         InitializeComponent();
 
         DataContext = _vm;
-        FunctionColumn.ItemsSource = _vm.FunctionValues;
+        _vm.Picker = _picker;
+        _vm.OverlayChanged += ShowOverlay;
+        _vm.RoiEdited += _picker.Sync;
+        _picker.Selected += OnPicked;
+        AddHandler(RoiRowCard.RowDroppedEvent, new EventHandler<RowDroppedEventArgs>(OnRowDropped));
+        PreviewKeyDown += OnPreviewKeyDown;
 
-        _frameHandler = frame => RoiCamera.SetFrame(frame);
-        _vm.FrameReceived += _frameHandler;
+        _picker.Start();
+        ShowOverlay();
 
         Closed += (_, _) =>
         {
-            _vm.FrameReceived -= _frameHandler;
+            _vm.OverlayChanged -= ShowOverlay;
+            _vm.RoiEdited -= _picker.Sync;
+            _picker.Selected -= OnPicked;
+            _picker.Stop();
+            _vm.Picker = null;
             _vm.Dispose();
         };
     }
 
-    /// <summary>
-    /// Shows the admin password dialog and, on success, the settings window.
-    /// The ViewModel is created only after the password was accepted.
-    /// </summary>
-    public static void OpenWithPassword(Window owner, AppSettings settings, Func<SettingsViewModel> createViewModel)
+    private void ShowOverlay()
     {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(createViewModel);
-
-        var password = new PasswordDialog(settings) { Owner = owner };
-        if (password.ShowDialog() != true)
-            return;
-
-        var window = new SettingsWindow(createViewModel()) { Owner = owner };
-        window.ShowDialog();
+        if (_vm.SelectedCameraTab is { IsAddTab: false } tab)
+            _picker.Show(tab.Config.Index, tab.Rows, _vm.SelectedRow);
     }
 
-    /// <summary>PLC live bits refresh (200 ms) only while the PLC tab is visible.</summary>
-    private void PlcTab_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void OnPicked(RoiRowViewModel row) => _vm.SelectedRow = row;
+
+    private void OnRowDropped(object? sender, RowDroppedEventArgs e) => _vm.MoveRow(e.Dragged, e.Target);
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _picker.IsPicking)
+        {
+            _picker.Cancel();
+            e.Handled = true;
+        }
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Device_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // The tab content is shared: switching tabs also raises this event. React to the user only.
+        if (sender is ComboBox { DataContext: CameraTabViewModel tab, SelectedValue: int index } combo
+            && (combo.IsDropDownOpen || combo.IsKeyboardFocusWithin))
+            _vm.SetDevice(tab, index);
+    }
+
+    private void ChangePassword_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.ChangeAdminPassword(NewPassword.Password, RepeatPassword.Password))
+        {
+            NewPassword.Clear();
+            RepeatPassword.Clear();
+        }
+    }
+
+    /// <summary>LED refresh (200 ms) only while the PLC / UART tab is visible.</summary>
+    private void IoTab_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (e.NewValue is true)
             _vm.StartLiveView();
         else
             _vm.StopLiveView();
-    }
-
-    private void Close_Click(object sender, RoutedEventArgs e) => Close();
-
-    /// <summary>Re-renders the ROI overlay and grid after a drag/resize on the preview.</summary>
-    private void RoiCamera_RoiChanged(object? sender, Roi roi)
-    {
-        RoiGrid.Items.Refresh();
-        RoiCamera.Refresh();
-    }
-
-    /// <summary>Camera or name edits in the grid change which camera the preview shows.</summary>
-    private void RoiGrid_CellEditEnding(object? sender, System.Windows.Controls.DataGridCellEditEndingEventArgs e)
-    {
-        Dispatcher.BeginInvoke(new Action(() => _vm.RefreshCameraView()), DispatcherPriority.Background);
     }
 }

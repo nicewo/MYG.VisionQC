@@ -43,7 +43,9 @@ public partial class App : Application
 
         IServiceProvider services = _host.Services;
         Loc.Language = services.GetRequiredService<AppSettings>().Language;
-        services.GetRequiredService<IoManager>().Start();
+        IoManager io = services.GetRequiredService<IoManager>();
+        io.StatusChanged += (_, _) => AppErrors.Add(Loc.T(io.IsConnected ? "set.conn.ok" : io.StatusText));
+        io.Start();
 
         var mainWindow = services.GetRequiredService<MainWindow>();
         MainViewModel vm = services.GetRequiredService<MainViewModel>();
@@ -58,6 +60,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
+                AppErrors.Add($"Camera: {ex.Message}");
                 vm.SetCameraStatus($"Camera: {ex.Message}");
             }
         });
@@ -114,8 +117,9 @@ public partial class App : Application
                 await services.GetRequiredService<CameraManager>().StopAllAsync().ConfigureAwait(false);
             }).Wait(TimeSpan.FromSeconds(5));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            AppErrors.Add($"Shutdown: {ex.Message}");
             // Best effort during exit; the host disposal follows.
         }
     }
@@ -217,8 +221,9 @@ public partial class App : Application
             Recipe recipe = store.Load(name);
             return recipe.Cameras.Count > 0 ? recipe : null;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            AppErrors.Add($"{name}: {ex.Message}");
             return null;
         }
     }
@@ -237,8 +242,9 @@ public partial class App : Application
             icon.Freeze();
             return icon;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            AppErrors.Add($"Icon: {ex.Message}");
             // A missing optional icon must never prevent the operator or settings window from opening.
             return null;
         }

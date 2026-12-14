@@ -1,0 +1,17 @@
+<UserControl x:Class="MYG.VisionQC.App.Controls.StatusLed"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="14" Height="14" VerticalAlignment="Center">
+    <Ellipse Stroke="{StaticResource BrushMuted}" StrokeThickness="1">
+        <Ellipse.Style>
+            <Style TargetType="Ellipse">
+                <Setter Property="Fill" Value="{StaticResource BrushBackground}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsOn, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                        <Setter Property="Fill" Value="{StaticResource BrushOk}"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Ellipse.Style>
+    </Ellipse>
+</UserControl>

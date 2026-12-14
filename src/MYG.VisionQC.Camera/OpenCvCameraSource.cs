@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using MYG.VisionQC.Core.Camera;
 using MYG.VisionQC.Core.Imaging;
 using MYG.VisionQC.Core.Models;
@@ -13,6 +14,7 @@ public sealed class OpenCvCameraSource : ICameraSource, IDisposable
     private readonly CameraConfig _config;
     private readonly object _lock = new();
     private readonly List<TaskCompletionSource<GrayImage>> _waiters = new();
+    private readonly ConcurrentQueue<Action<VideoCapture>> _controls = new();
     private VideoCapture? _capture;
     private Thread? _thread;
     private volatile bool _stop;
@@ -41,8 +43,7 @@ public sealed class OpenCvCameraSource : ICameraSource, IDisposable
 
         cap.Set(VideoCaptureProperties.FrameWidth, _config.Width);
         cap.Set(VideoCaptureProperties.FrameHeight, _config.Height);
-        if (_config.Exposure is int exp)
-            cap.Set(VideoCaptureProperties.Exposure, exp);
+        Apply(cap, _config);
 
         _capture = cap;
         _stop = false;
@@ -61,6 +62,7 @@ public sealed class OpenCvCameraSource : ICameraSource, IDisposable
         _capture?.Dispose();
         _capture = null;
         IsRunning = false;
+        _controls.Clear();
 
         lock (_lock)
         {
@@ -94,6 +96,67 @@ public sealed class OpenCvCameraSource : ICameraSource, IDisposable
         }
     }
 
+    /// <summary>Opens the driver property dialog (DirectShow). False when the camera is not running.</summary>
+    public bool ShowDriverSettings() => RunOnGrabThread(cap => cap.Set(VideoCaptureProperties.Settings, 1));
+
+    /// <summary>Reads exposure/gain/focus/white balance into <paramref name="target"/>; unsupported ones become null.</summary>
+    public bool ReadProperties(CameraConfig target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return RunOnGrabThread(cap =>
+        {
+            target.Exposure = Read(cap, VideoCaptureProperties.Exposure);
+            target.Gain = Read(cap, VideoCaptureProperties.Gain);
+            target.Focus = Read(cap, VideoCaptureProperties.Focus);
+            target.WhiteBalance = Read(cap, VideoCaptureProperties.WBTemperature);
+            return true;
+        });
+    }
+
+    /// <summary>Writes the non-null property values of <paramref name="source"/> to the camera.</summary>
+    public bool ApplyProperties(CameraConfig source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return RunOnGrabThread(cap =>
+        {
+            Apply(cap, source);
+            return true;
+        });
+    }
+
+    private static void Apply(VideoCapture cap, CameraConfig c)
+    {
+        if (c.Exposure is int exposure) cap.Set(VideoCaptureProperties.Exposure, exposure);
+        if (c.Gain is int gain) cap.Set(VideoCaptureProperties.Gain, gain);
+        if (c.Focus is int focus)
+        {
+            cap.Set(VideoCaptureProperties.AutoFocus, 0);
+            cap.Set(VideoCaptureProperties.Focus, focus);
+        }
+        if (c.WhiteBalance is int wb) cap.Set(VideoCaptureProperties.WBTemperature, wb);
+    }
+
+    /// <summary>DirectShow reports -1 for properties the camera does not support.</summary>
+    private static int? Read(VideoCapture cap, VideoCaptureProperties property)
+    {
+        double v = cap.Get(property);
+        return double.IsFinite(v) && v != -1 ? (int)Math.Round(v) : null;
+    }
+
+    /// <summary>VideoCapture is not thread-safe: property access is queued to the grab thread.</summary>
+    private bool RunOnGrabThread(Func<VideoCapture, bool> operation)
+    {
+        if (!IsRunning) return false;
+
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _controls.Enqueue(cap =>
+        {
+            try { tcs.TrySetResult(operation(cap)); }
+            catch (Exception) { tcs.TrySetResult(false); }
+        });
+        return tcs.Task.Wait(GrabTimeout) && tcs.Task.Result;
+    }
+
     /// <summary>Most recent frame, or null if none yet.</summary>
     public GrayImage? Latest
     {
@@ -108,6 +171,9 @@ public sealed class OpenCvCameraSource : ICameraSource, IDisposable
         {
             try
             {
+                while (_capture is { } cap && _controls.TryDequeue(out var control))
+                    control(cap);
+
                 if (_capture is null || !_capture.Read(mat) || mat.Empty())
                 {
                     Thread.Sleep(10);

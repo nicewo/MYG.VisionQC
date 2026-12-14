@@ -34,6 +34,8 @@ public partial class MainWindow : Window
     private readonly object _outcomeGate = new();
     private readonly List<RoiOutcome> _outcomes = new();
     private int _activePosition;
+    private SettingsWindow? _settingsWindow;
+    private RoiPickService? _picker;
 
     public MainWindow(MainViewModel vm, KeyboardScannerInput input, CameraManager cameras,
         InspectionEngine engine, AppSettings settings, Recipe recipe,
@@ -58,6 +60,7 @@ public partial class MainWindow : Window
         _engine.StateChanged += OnEngineStateChanged;
         ApplyActiveCamera();
         _vm.RefreshBranding(_settings.Branding);
+        ApplyProductName(_recipe);
 
         Closed += (_, _) =>
         {
@@ -74,9 +77,13 @@ public partial class MainWindow : Window
     private void ApplyActiveCamera()
     {
         int index = ActiveCameraIndex;
-        CameraHost.Rois = _recipe.Rois.Where(r => r.CameraIndex == index).ToList();
+        // While Settings is open the overlay belongs to the ROI editor.
+        if (_picker is null)
+        {
+            CameraHost.Rois = _engine.Recipe.Rois.Where(r => r.CameraIndex == index).ToList();
+            CameraHost.SetResults(null);
+        }
         CameraHost.SetFrame(null);
-        CameraHost.SetResults(null);
         CameraHost.Refresh();
         _vm.CameraLabel = _cameraIndexes.Count > 1
             ? $"{Loc.T("ui.camera")} {_activePosition + 1}/{_cameraIndexes.Count}"
@@ -98,7 +105,8 @@ public partial class MainWindow : Window
             snapshot = _outcomes.Where(o => o.Roi.CameraIndex == ActiveCameraIndex).ToList();
         }
 
-        CameraHost.SetResults(snapshot);
+        if (_picker is null)
+            CameraHost.SetResults(snapshot);
     }
 
     private void OnEngineStateChanged(object? sender, EventArgs e)
@@ -115,7 +123,7 @@ public partial class MainWindow : Window
     private void Clock_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        if (_cameraIndexes.Count < 2)
+        if (_cameraIndexes.Count < 2 || _picker is not null)
             return;
 
         _activePosition = (_activePosition + 1) % _cameraIndexes.Count;
@@ -145,6 +153,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            AppErrors.Add($"{Loc.T("ui.photo")}: {ex.Message}");
             _vm.SetCameraStatus($"{Loc.T("ui.photo")}: {ex.Message}");
         }
     }
@@ -164,6 +173,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            AppErrors.Add($"{Loc.T("ui.test_image")}: {ex.Message}");
             _vm.SetCameraStatus($"{Loc.T("ui.test_image")}: {ex.Message}");
         }
     }
@@ -281,6 +291,10 @@ public partial class MainWindow : Window
                 if (PromptAdminPassword())
                     OpenSettings();
                 break;
+            case Key.Escape:
+                // Cancels a pending ROI "AL"; otherwise Esc does nothing.
+                _picker?.Cancel();
+                break;
             case Key.F11:
                 ToggleFullscreen();
                 break;
@@ -317,26 +331,74 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     }
 
-    /// <summary>Opens the Settings window (SPEC S5). Caller has already verified the admin password.</summary>
+    /// <summary>
+    /// Opens the non-modal Settings window (UI spec U2), or activates the open one.
+    /// Caller has already verified the admin password.
+    /// </summary>
     private void OpenSettings()
     {
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
         SettingsViewModel? viewModel = null;
         try
         {
             viewModel = _createSettingsViewModel();
-            var window = new SettingsWindow(viewModel) { Owner = this };
+            viewModel.Saved += OnSettingsSaved;
+            _picker = new RoiPickService(CameraHost, () => _vm.TestImage, _cameras.Get, ShowCameraForEdit);
+            var window = new SettingsWindow(viewModel, _picker) { Owner = this };
             window.Icon = App.TryLoadAppIcon();
-            window.ShowDialog();
-            _vm.RefreshBranding(_settings.Branding);
+            window.Closed += (_, _) => OnSettingsClosed();
+            _settingsWindow = window;
+            window.Show();
         }
         catch (Exception ex)
         {
+            _picker?.Stop();
             viewModel?.Dispose();
+            OnSettingsClosed();
+            AppErrors.Add($"Settings: {ex.Message}");
             MessageBox.Show(
                 $"Ayarlar penceresi açılamadı.\n\n{ex}",
                 "MYG VisionQC — Ayarlar",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    private void OnSettingsClosed()
+    {
+        _settingsWindow = null;
+        _picker = null;
+        ApplyActiveCamera();
+        _vm.RefreshBranding(_settings.Branding);
+    }
+
+    private void OnSettingsSaved()
+    {
+        _vm.RefreshBranding(_settings.Branding);
+        ApplyProductName(_engine.Recipe);
+        ClearResults();
+    }
+
+    private void ApplyProductName(Recipe recipe)
+    {
+        string name = string.IsNullOrWhiteSpace(recipe.DisplayName) ? recipe.Name : recipe.DisplayName;
+        if (!string.IsNullOrWhiteSpace(name))
+            _vm.ProductName = name;
+    }
+
+    /// <summary>Shows the camera whose ROIs are being edited.</summary>
+    private void ShowCameraForEdit(int index)
+    {
+        int position = _cameraIndexes.IndexOf(index);
+        if (position < 0 || position == _activePosition)
+            return;
+
+        _activePosition = position;
+        ApplyActiveCamera();
     }
 }

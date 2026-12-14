@@ -4,10 +4,16 @@
         xmlns:app="clr-namespace:MYG.VisionQC.App"
         xmlns:controls="clr-namespace:MYG.VisionQC.App.Controls"
         Title="{Binding [ui.settings_title], Source={x:Static app:Loc.Instance}}"
-        Width="1180" Height="820" MinWidth="980" MinHeight="680" ResizeMode="CanResize"
+        Width="1185" Height="530" MinWidth="1185" MinHeight="530"
+        WindowStyle="None" ResizeMode="CanResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushBackground}">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <Style TargetType="TextBox">
             <Setter Property="Height" Value="34"/>
             <Setter Property="FontSize" Value="14"/>
@@ -19,6 +25,14 @@
             <Setter Property="Margin" Value="0,2,12,6"/>
             <Setter Property="MinWidth" Value="110"/>
         </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="#FF17191D"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushMuted}"/>
+            <Setter Property="Margin" Value="0,2,12,6"/>
+        </Style>
         <Style TargetType="ComboBox">
             <Setter Property="Height" Value="34"/>
             <Setter Property="FontSize" Value="14"/>
@@ -26,6 +40,59 @@
             <Setter Property="Background" Value="#FF25282E"/>
             <Setter Property="Margin" Value="0,2,12,8"/>
             <Setter Property="MinWidth" Value="140"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <!-- The default ComboBox chrome is light and would hide the light text. -->
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="#FF25282E" BorderThickness="1" CornerRadius="4"
+                                                BorderBrush="{StaticResource BrushBorder}">
+                                            <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                  Data="M0,0 L4,4 L8,0" Stroke="{StaticResource BrushMuted}" StrokeThickness="1.5"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="8,0,24,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="#FF25282E" BorderThickness="1" BorderBrush="{StaticResource BrushBorder}"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource BrushAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
@@ -53,10 +120,29 @@
         <Style TargetType="TabItem">
             <Setter Property="Foreground" Value="{StaticResource BrushMuted}"/>
             <Setter Property="Background" Value="{StaticResource BrushPanel}"/>
-            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Padding" Value="18,6"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Underline" Background="Transparent" BorderThickness="0,0,0,3"
+                                BorderBrush="Transparent" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Underline" Property="Background" Value="{StaticResource BrushPanel}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Underline" Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+                                <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="Button">
             <Setter Property="Foreground" Value="{StaticResource BrushText}"/>
@@ -67,6 +153,11 @@
             <Setter Property="MinHeight" Value="34"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource BrushAccent}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushAccent}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -76,319 +167,464 @@
         <Style x:Key="Section" TargetType="TextBlock">
             <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,8,0,6"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
             <Setter Property="Foreground" Value="{StaticResource BrushAccent}"/>
         </Style>
-        <!-- One live bit: LED + name. Green when set. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushPanel}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrushBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+        <Style x:Key="Mark" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushNok}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Pass}" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource BrushOk}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- NumericUpDown: TextBox with spin buttons (also used by RoiRowCard). -->
+        <Style x:Key="NumericBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="84"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="4">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Right" Width="18">
+                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                    <RepeatButton Content="▲" FontSize="7" Focusable="False" Background="#FF2B2E34"
+                                                  Foreground="{StaticResource BrushText}" BorderThickness="0"
+                                                  Command="{x:Static controls:NumericSpin.Up}"
+                                                  CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <RepeatButton Grid.Row="1" Content="▼" FontSize="7" Focusable="False" Background="#FF2B2E34"
+                                                  Foreground="{StaticResource BrushText}" BorderThickness="0"
+                                                  Command="{x:Static controls:NumericSpin.Down}"
+                                                  CommandTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"/>
+                                </Grid>
+                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Margin="2,0"/>
+                            </DockPanel>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ItemsPanelTemplate x:Key="Horizontal"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        <!-- One live bit: LED + name. -->
         <DataTemplate x:Key="BitTemplate">
-            <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
-                <Ellipse Width="16" Height="16" Stroke="{StaticResource BrushMuted}" StrokeThickness="1" Margin="0,0,6,0">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="{StaticResource BrushBackground}"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsOn}" Value="True">
-                                    <Setter Property="Fill" Value="{StaticResource BrushOk}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushText}" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
+                <controls:StatusLed IsOn="{Binding IsOn}" Margin="0,0,5,0"/>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
             </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Border BorderBrush="{StaticResource BrushBorder}" BorderThickness="1">
+        <DockPanel>
+            <!-- Header: drag + close. -->
+            <Grid DockPanel.Dock="Top" Height="35" Background="{StaticResource BrushHeader}"
+                  MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <TextBlock Text="{Binding [set.header], Source={x:Static app:Loc.Instance}}" FontSize="15"
+                           FontWeight="SemiBold" Margin="12,0" VerticalAlignment="Center"/>
+                <Button Content="{Binding [ui.close], Source={x:Static app:Loc.Instance}}" HorizontalAlignment="Right"
+                        MinHeight="0" Height="27" Margin="0,0,4,0" Padding="18,0" Click="Close_Click"/>
+            </Grid>
 
-        <TabControl Grid.Row="0" Background="{StaticResource BrushBackground}" BorderBrush="{StaticResource BrushPanel}">
+            <!-- Bottom bar: status, note (PLC/UART tab), save. -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="8,4,8,8">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="140" Command="{Binding SaveCommand}"
+                        Content="{Binding [set.save], Source={x:Static app:Loc.Instance}}"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding [set.io.note], Source={x:Static app:Loc.Instance}}"
+                           Foreground="{StaticResource BrushMuted}" VerticalAlignment="Center" Margin="0,0,12,0"
+                           Visibility="{Binding IsSelected, ElementName=IoTab, Converter={StaticResource BoolToVis}}"/>
+                <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource BrushOrange}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
 
-            <!-- General: recipe select/new/copy, delays, language, camera mode -->
-            <TabItem Header="{Binding [set.tab.general], Source={x:Static app:Loc.Instance}}">
-                <StackPanel Margin="12">
-                    <WrapPanel>
-                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.recipe], Source={x:Static app:Loc.Instance}}"/>
-                        <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding SelectedRecipeName, Mode=TwoWay}"/>
-                        <TextBlock Style="{StaticResource Label}" Margin="24,0,8,6" Text="{Binding [set.recipe.active], Source={x:Static app:Loc.Instance}}"/>
-                        <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding Settings.ActiveRecipe, Mode=TwoWay}"/>
-                    </WrapPanel>
-                    <WrapPanel>
-                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.recipe.name], Source={x:Static app:Loc.Instance}}"/>
-                        <TextBox Text="{Binding NewRecipeName, UpdateSourceTrigger=PropertyChanged}" MinWidth="240"/>
-                        <Button Content="{Binding [set.recipe.new], Source={x:Static app:Loc.Instance}}" Command="{Binding NewRecipeCommand}" Margin="0,0,8,6"/>
-                        <Button Content="{Binding [set.recipe.copy], Source={x:Static app:Loc.Instance}}" Command="{Binding CopyRecipeCommand}" Margin="0,0,8,6"/>
-                    </WrapPanel>
+            <TabControl Background="{StaticResource BrushBackground}" BorderThickness="0" Margin="8,2,8,0">
 
-                    <TextBlock Style="{StaticResource Section}" Text="{Binding [set.delays], Source={x:Static app:Loc.Instance}}"/>
-                    <Grid Margin="0,2,0,0">
-                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/>
-                            <ColumnDefinition Width="165"/><ColumnDefinition Width="150"/>
-                            <ColumnDefinition Width="155"/><ColumnDefinition Width="150"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="PreScanMs"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Delays.PreScanMs}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Label}" Text="CaptureSettleMs"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding Settings.Delays.CaptureSettleMs}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="4" Style="{StaticResource Label}" Text="ScanStepMs"/>
-                        <TextBox Grid.Row="0" Grid.Column="5" Text="{Binding Settings.Delays.ScanStepMs}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource Label}" Text="ResultMs"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Delays.ResultMs}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="OkBeforeStampMs"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Delays.OkBeforeStampMs}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="4" Style="{StaticResource Label}" Text="StampHoldMs"/>
-                        <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding Settings.Delays.StampHoldMs}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource Label}" Text="AfterStampMs"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Delays.AfterStampMs}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="NokHoldMs"/>
-                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Settings.Delays.NokHoldMs}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="4" Style="{StaticResource Label}" Text="ExternalQrTimeoutS"/>
-                        <TextBox Grid.Row="2" Grid.Column="5" Text="{Binding Settings.Delays.ExternalQrTimeoutS}"/>
+                <!-- U2.1 Cameras -->
+                <TabItem Header="{Binding [set.tab.cameras], Source={x:Static app:Loc.Instance}}">
+                    <TabControl ItemsSource="{Binding Cameras}" SelectedItem="{Binding SelectedCameraTab}"
+                                Background="{StaticResource BrushBackground}" BorderThickness="0">
+                        <TabControl.ItemContainerStyle>
+                            <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                                <Setter Property="Header" Value="{Binding Title}"/>
+                                <Setter Property="Padding" Value="14,3"/>
+                            </Style>
+                        </TabControl.ItemContainerStyle>
+                        <TabControl.ContentTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,4,0,0">
+                                    <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,6" Padding="8,3">
+                                        <Border.Resources>
+                                            <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                                                <Setter Property="Margin" Value="0,0,8,0"/>
+                                            </Style>
+                                            <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Setter Property="Margin" Value="0,0,8,0"/>
+                                            </Style>
+                                        </Border.Resources>
+                                        <WrapPanel>
+                                            <ComboBox ItemsSource="{Binding Devices}" DisplayMemberPath="Display" SelectedValuePath="Index"
+                                                      SelectedValue="{Binding DeviceIndex, Mode=OneWay}" Width="160"
+                                                      SelectionChanged="Device_SelectionChanged"/>
+                                            <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" Width="130" MinWidth="0"/>
+                                            <Button Style="{StaticResource Tool}"
+                                                    Content="{Binding [set.cam.driver], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding DataContext.DriverSettingsCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <Button Style="{StaticResource Tool}"
+                                                    Content="{Binding [set.cam.getprops], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding DataContext.ReadCameraCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <Button Style="{StaticResource Tool}"
+                                                    Content="{Binding [set.cam.setprops], Source={x:Static app:Loc.Instance}}"
+                                                    ToolTip="{Binding [set.cam.setprops.tip], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding DataContext.ApplyCameraCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <Button Style="{StaticResource Primary}" Margin="0,0,12,0"
+                                                    Content="{Binding [set.roi.add], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding DataContext.AddRoiCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                            <TextBlock Text="{Binding PropertiesText, Mode=OneWay}" Foreground="{StaticResource BrushMuted}"
+                                                       VerticalAlignment="Center"/>
+                                        </WrapPanel>
+                                    </Border>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding Rows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate><controls:RoiRowCard/></DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </DataTemplate>
+                        </TabControl.ContentTemplate>
+                    </TabControl>
+                </TabItem>
+
+                <!-- U2.2 General -->
+                <TabItem Header="{Binding [set.tab.general], Source={x:Static app:Loc.Instance}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Section}" Text="{Binding [set.product], Source={x:Static app:Loc.Instance}}"/>
+                                        <ComboBox ItemsSource="{Binding RecipeNames}" SelectedItem="{Binding SelectedRecipeName}"/>
+                                        <WrapPanel>
+                                            <TextBox Text="{Binding NewRecipeName, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                                                     ToolTip="{Binding [set.recipe.name], Source={x:Static app:Loc.Instance}}"/>
+                                            <Button Content="{Binding [set.recipe.new], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding NewRecipeCommand}" Margin="0,0,8,6"/>
+                                            <Button Content="{Binding [set.recipe.copy], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding CopyRecipeCommand}" Margin="0,0,8,6"/>
+                                            <Button Content="{Binding [set.recipe.delete], Source={x:Static app:Loc.Instance}}"
+                                                    Command="{Binding DeleteRecipeCommand}" Margin="0,0,8,6"/>
+                                        </WrapPanel>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                                <RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource Label}" Text="{Binding [set.product.display], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Column="1" Text="{Binding DisplayName}"/>
+                                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{Binding [set.product.thrs], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left"
+                                                     Text="{Binding DefaultThreshold}"/>
+                                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.cameramode], Source={x:Static app:Loc.Instance}}"/>
+                                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding Settings.CameraMode}"/>
+                                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{Binding [set.language], Source={x:Static app:Loc.Instance}}"/>
+                                            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Settings.Language}"/>
+                                        </Grid>
+                                        <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{Binding [set.pw.change], Source={x:Static app:Loc.Instance}}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <PasswordBox x:Name="NewPassword" ToolTip="{Binding [set.pw.new], Source={x:Static app:Loc.Instance}}"/>
+                                            <PasswordBox x:Name="RepeatPassword" Grid.Column="1" ToolTip="{Binding [set.pw.repeat], Source={x:Static app:Loc.Instance}}"/>
+                                            <Button Grid.Column="2" Margin="0,0,0,4" Click="ChangePassword_Click"
+                                                    Content="{Binding [set.pw.apply], Source={x:Static app:Loc.Instance}}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Section}" Text="{Binding [set.brand], Source={x:Static app:Loc.Instance}}"/>
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource Label}" Text="{Binding [set.brand.email], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Column="1" Text="{Binding Settings.Branding.Email}"/>
+                                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{Binding [set.brand.web], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Branding.Website}"/>
+                                        </Grid>
+                                        <Button Content="{Binding [set.brand.logo], Source={x:Static app:Loc.Instance}}"
+                                                Command="{Binding PickCustomerLogoCommand}" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Section}" Text="{Binding [set.delays], Source={x:Static app:Loc.Instance}}"/>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="40"/><RowDefinition Height="40"/><RowDefinition Height="40"/>
+                                                <RowDefinition Height="40"/><RowDefinition Height="40"/><RowDefinition Height="40"/>
+                                                <RowDefinition Height="40"/><RowDefinition Height="40"/><RowDefinition Height="40"/>
+                                            </Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource Label}" Text="{Binding [set.delay.prescan], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.prescan.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.PreScanMs}"/>
+                                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{Binding [set.delay.settle], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.settle.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.CaptureSettleMs}"/>
+                                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.delay.step], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.step.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.ScanStepMs}"/>
+                                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{Binding [set.delay.result], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.result.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="3" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.ResultMs}"/>
+                                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="{Binding [set.delay.beforestamp], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.beforestamp.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="4" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.OkBeforeStampMs}"/>
+                                            <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="{Binding [set.delay.stamphold], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.stamphold.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.StampHoldMs}"/>
+                                            <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="{Binding [set.delay.afterstamp], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.afterstamp.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="6" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.AfterStampMs}"/>
+                                            <TextBlock Grid.Row="7" Style="{StaticResource Label}" Text="{Binding [set.delay.nokhold], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.nokhold.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="7" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.NokHoldMs}"/>
+                                            <TextBlock Grid.Row="8" Style="{StaticResource Label}" Text="{Binding [set.delay.qrtimeout], Source={x:Static app:Loc.Instance}}"
+                                                       ToolTip="{Binding [set.delay.qrtimeout.tip], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Grid.Row="8" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left" Text="{Binding Settings.Delays.ExternalQrTimeoutS}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Section}" Text="{Binding [set.uart.test], Source={x:Static app:Loc.Instance}}"/>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Margin="0,0,0,4" Command="{Binding SendUartCommand}"
+                                                    Content="{Binding [set.uart.send], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBox Text="{Binding UartInput, UpdateSourceTrigger=PropertyChanged}"
+                                                     ToolTip="{Binding [set.uart.sendbox], Source={x:Static app:Loc.Instance}}">
+                                                <TextBox.InputBindings>
+                                                    <KeyBinding Key="Enter" Command="{Binding SendUartCommand}"/>
+                                                </TextBox.InputBindings>
+                                            </TextBox>
+                                        </DockPanel>
+                                        <ListBox ItemsSource="{Binding UartLog}" Height="150" FontFamily="Consolas"
+                                                 Background="#FF17191D" Foreground="{StaticResource BrushText}"
+                                                 BorderBrush="{StaticResource BrushBorder}"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- U2.3 PLC / UART -->
+                <TabItem x:Name="IoTab" Header="{Binding [set.tab.io], Source={x:Static app:Loc.Instance}}">
+                    <Grid Margin="0,8,0,0" IsVisibleChanged="IoTab_IsVisibleChanged">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                        <Border Style="{StaticResource Card}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <controls:StatusLed DockPanel.Dock="Right" IsOn="{Binding PlcConnected}"/>
+                                        <TextBlock Style="{StaticResource Section}" Text="PLC (Siemens S7)"/>
+                                    </DockPanel>
+                                    <CheckBox Content="{Binding [set.plc.enabled], Source={x:Static app:Loc.Instance}}"
+                                              IsChecked="{Binding Settings.Plc.Enabled}"/>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                            <RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/><ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Label}" Text="IP"/>
+                                        <TextBox Grid.Column="1" Text="{Binding Settings.Plc.Ip}"/>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="DB"/>
+                                        <TextBox Grid.Column="3" Text="{Binding Settings.Plc.Db}"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Rack"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Plc.Rack}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="Slot"/>
+                                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Plc.Slot}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.plc.outbyte], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Plc.OutByte}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.inbyte], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Settings.Plc.InByte}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{Binding [set.plc.lamp], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Settings.Plc.LampBit}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.piston], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Settings.Plc.PistonBit}"/>
+                                        <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="{Binding [set.plc.stamp], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Settings.Plc.StampBit}"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.aux], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="4" Grid.Column="3" Text="{Binding Settings.Plc.AuxBit}"/>
+                                        <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="{Binding [set.plc.start], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Settings.Plc.StartBit}"/>
+                                        <TextBlock Grid.Row="5" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.reset], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="5" Grid.Column="3" Text="{Binding Settings.Plc.ResetBit}"/>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Button Content="{Binding [set.conn.connect], Source={x:Static app:Loc.Instance}}"
+                                                Command="{Binding ConnectIoCommand}" Margin="0,0,8,0"/>
+                                        <Button Content="{Binding [set.conn.disconnect], Source={x:Static app:Loc.Instance}}"
+                                                Command="{Binding DisconnectIoCommand}"/>
+                                    </StackPanel>
+                                    <WrapPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.out], Source={x:Static app:Loc.Instance}}"/>
+                                        <ItemsControl ItemsSource="{Binding OutputBits}" ItemTemplate="{StaticResource BitTemplate}" ItemsPanel="{StaticResource Horizontal}"/>
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.in], Source={x:Static app:Loc.Instance}}"/>
+                                        <ItemsControl ItemsSource="{Binding InputBits}" ItemTemplate="{StaticResource BitTemplate}" ItemsPanel="{StaticResource Horizontal}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource Card}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <controls:StatusLed DockPanel.Dock="Right" IsOn="{Binding UartConnected}"/>
+                                        <TextBlock Style="{StaticResource Section}" Text="UART"/>
+                                    </DockPanel>
+                                    <CheckBox Content="{Binding [set.uart.enabled], Source={x:Static app:Loc.Instance}}"
+                                              IsChecked="{Binding Settings.Uart.Enabled}"/>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                            <RowDefinition Height="42"/><RowDefinition Height="42"/>
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90"/><ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/><ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Label}" Text="COM"/>
+                                        <DockPanel Grid.Column="1">
+                                            <Button DockPanel.Dock="Right" Content="⟳" Width="34" Padding="0" Margin="0,0,12,6"
+                                                    Command="{Binding RefreshPortsCommand}"
+                                                    ToolTip="{Binding [set.uart.refresh], Source={x:Static app:Loc.Instance}}"/>
+                                            <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding Settings.Uart.Port}"
+                                                      MinWidth="90" Margin="0,2,4,8"/>
+                                        </DockPanel>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="Baud"/>
+                                        <TextBox Grid.Column="3" Text="{Binding Settings.Uart.Baud}"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="{Binding [set.plc.lamp], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Uart.LampBit}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.piston], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Uart.PistonBit}"/>
+                                        <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.plc.stamp], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Uart.StampBit}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.aux], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Settings.Uart.AuxBit}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{Binding [set.uart.startchar], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1" Text="1" IsReadOnly="True"
+                                                 ToolTip="{Binding [set.uart.fixed], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.uart.resetchar], Source={x:Static app:Loc.Instance}}"/>
+                                        <TextBox Grid.Row="3" Grid.Column="3" Text="2" IsReadOnly="True"
+                                                 ToolTip="{Binding [set.uart.fixed], Source={x:Static app:Loc.Instance}}"/>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <Button Content="{Binding [set.conn.connect], Source={x:Static app:Loc.Instance}}"
+                                                Command="{Binding ConnectIoCommand}" Margin="0,0,8,0"/>
+                                        <Button Content="{Binding [set.conn.disconnect], Source={x:Static app:Loc.Instance}}"
+                                                Command="{Binding DisconnectIoCommand}"/>
+                                    </StackPanel>
+                                    <WrapPanel ToolTip="{Binding [set.uart.ledtip], Source={x:Static app:Loc.Instance}}">
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.out], Source={x:Static app:Loc.Instance}}"/>
+                                        <ItemsControl ItemsSource="{Binding UartOutputBits}" ItemTemplate="{StaticResource BitTemplate}" ItemsPanel="{StaticResource Horizontal}"/>
+                                    </WrapPanel>
+                                    <WrapPanel ToolTip="{Binding [set.uart.ledtip], Source={x:Static app:Loc.Instance}}">
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.in], Source={x:Static app:Loc.Instance}}"/>
+                                        <ItemsControl ItemsSource="{Binding UartInputBits}" ItemTemplate="{StaticResource BitTemplate}" ItemsPanel="{StaticResource Horizontal}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
                     </Grid>
+                </TabItem>
 
-                    <WrapPanel Margin="0,12,0,0">
-                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.language], Source={x:Static app:Loc.Instance}}"/>
-                        <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Settings.Language, Mode=TwoWay}"/>
-                        <TextBlock Style="{StaticResource Label}" Margin="24,0,8,6" Text="{Binding [set.cameramode], Source={x:Static app:Loc.Instance}}"/>
-                        <ComboBox ItemsSource="{Binding CameraModes}" SelectedItem="{Binding Settings.CameraMode, Mode=TwoWay}"/>
-                    </WrapPanel>
-                </StackPanel>
-            </TabItem>
+                <!-- U2.4 Scan results -->
+                <TabItem Header="{Binding [set.tab.results], Source={x:Static app:Loc.Instance}}">
+                    <TabControl Background="{StaticResource BrushBackground}" BorderThickness="0">
+                        <TabItem Header="{Binding [set.res.recent], Source={x:Static app:Loc.Instance}}" Padding="14,3">
+                            <DataGrid ItemsSource="{Binding RecentRows}" IsReadOnly="True" Margin="0,4,0,0">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{Binding [set.col.id], Source={x:Static app:Loc.Instance}}" Binding="{Binding Id}" Width="60"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.time], Source={x:Static app:Loc.Instance}}" Binding="{Binding Time}" Width="170"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.camera], Source={x:Static app:Loc.Instance}}" Binding="{Binding Camera}" Width="70"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.roino], Source={x:Static app:Loc.Instance}}" Binding="{Binding RoiNo}" Width="70"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.partname], Source={x:Static app:Loc.Instance}}" Binding="{Binding Name}" Width="*"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.fail], Source={x:Static app:Loc.Instance}}" Binding="{Binding Mark}" Width="70" ElementStyle="{StaticResource Mark}"/>
+                                    <DataGridTextColumn Header="Min Ofset" Binding="{Binding Min}" Width="100"/>
+                                    <DataGridTextColumn Header="{Binding [set.roi.live], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value}" Width="90"/>
+                                    <DataGridTextColumn Header="Max Ofset" Binding="{Binding Max}" Width="110"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="{Binding [set.res.all], Source={x:Static app:Loc.Instance}}" Padding="14,3">
+                            <DockPanel Margin="0,4,0,0">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                    <DatePicker SelectedDate="{Binding LogDate}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <Button Content="{Binding [set.res.openlog], Source={x:Static app:Loc.Instance}}"
+                                            Command="{Binding OpenLogCommand}" Margin="0,0,12,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding DayCounters}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding LogPath}" Foreground="{StaticResource BrushMuted}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding DayRows}" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="{Binding [set.col.id], Source={x:Static app:Loc.Instance}}" Binding="{Binding Id}" Width="60"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.time], Source={x:Static app:Loc.Instance}}" Binding="{Binding Time}" Width="170"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.camera], Source={x:Static app:Loc.Instance}}" Binding="{Binding Camera}" Width="70"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.roino], Source={x:Static app:Loc.Instance}}" Binding="{Binding RoiNo}" Width="70"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.partname], Source={x:Static app:Loc.Instance}}" Binding="{Binding Name}" Width="*"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.fail], Source={x:Static app:Loc.Instance}}" Binding="{Binding Mark}" Width="70" ElementStyle="{StaticResource Mark}"/>
+                                        <DataGridTextColumn Header="Min Ofset" Binding="{Binding Min}" Width="100"/>
+                                        <DataGridTextColumn Header="{Binding [set.roi.live], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value}" Width="90"/>
+                                        <DataGridTextColumn Header="Max Ofset" Binding="{Binding Max}" Width="110"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </TabItem>
 
-            <!-- ROIs: grid + live preview (CameraView in edit mode) + params editor -->
-            <TabItem Header="{Binding [set.tab.rois], Source={x:Static app:Loc.Instance}}">
-                <Grid Margin="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="640"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="{Binding [set.roi.add], Source={x:Static app:Loc.Instance}}" Command="{Binding AddRoiCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.roi.remove], Source={x:Static app:Loc.Instance}}" Command="{Binding RemoveRoiCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.roi.up], Source={x:Static app:Loc.Instance}}" Command="{Binding MoveRoiUpCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.roi.down], Source={x:Static app:Loc.Instance}}" Command="{Binding MoveRoiDownCommand}"/>
-                    </StackPanel>
-
-                    <Grid Grid.Row="1" Grid.Column="0">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="160"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <DataGrid x:Name="RoiGrid" Grid.Row="0"
-                                  ItemsSource="{Binding RoiItems}"
-                                  SelectedItem="{Binding SelectedRoi, Mode=TwoWay}"
-                                  CellEditEnding="RoiGrid_CellEditEnding">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="{Binding [set.col.name], Source={x:Static app:Loc.Instance}}" Binding="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
-                                <DataGridTextColumn Header="{Binding [set.col.camera], Source={x:Static app:Loc.Instance}}" Binding="{Binding CameraIndex}" Width="60"/>
-                                <DataGridComboBoxColumn x:Name="FunctionColumn" Header="{Binding [set.col.function], Source={x:Static app:Loc.Instance}}" SelectedItemBinding="{Binding Function}" Width="150"/>
-                                <DataGridTextColumn Header="{Binding [set.col.threshold], Source={x:Static app:Loc.Instance}}" Binding="{Binding Threshold}" Width="70"/>
-                                <DataGridTextColumn Header="{Binding [set.col.min], Source={x:Static app:Loc.Instance}}" Binding="{Binding Min}" Width="70"/>
-                                <DataGridTextColumn Header="{Binding [set.col.max], Source={x:Static app:Loc.Instance}}" Binding="{Binding Max}" Width="70"/>
-                                <DataGridCheckBoxColumn Header="{Binding [set.col.stop], Source={x:Static app:Loc.Instance}}" Binding="{Binding StopOnFail}" Width="50"/>
-                                <DataGridTextColumn Header="X" Binding="{Binding X}" Width="55"/>
-                                <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="55"/>
-                                <DataGridTextColumn Header="W" Binding="{Binding W}" Width="55"/>
-                                <DataGridTextColumn Header="H" Binding="{Binding H}" Width="55"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <TextBlock Grid.Row="1" Style="{StaticResource Section}" Text="{Binding [set.roi.params], Source={x:Static app:Loc.Instance}}"/>
-
-                        <DataGrid Grid.Row="2"
-                                  ItemsSource="{Binding ParamItems}"
-                                  SelectedItem="{Binding SelectedParam, Mode=TwoWay}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="{Binding [set.col.key], Source={x:Static app:Loc.Instance}}" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}" Width="200"/>
-                                <DataGridTextColumn Header="{Binding [set.col.val], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="{Binding [set.param.add], Source={x:Static app:Loc.Instance}}" Command="{Binding AddParamCommand}" Margin="0,0,8,0"/>
-                            <Button Content="{Binding [set.param.remove], Source={x:Static app:Loc.Instance}}" Command="{Binding RemoveParamCommand}"/>
+                <!-- U2.5 Errors -->
+                <TabItem Header="{Binding [set.tab.errors], Source={x:Static app:Loc.Instance}}">
+                    <DockPanel Margin="0,8,0,0">
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="{Binding [set.err.copy], Source={x:Static app:Loc.Instance}}"
+                                    Command="{Binding CopyErrorsCommand}" Margin="0,0,8,0"/>
+                            <Button Content="{Binding [set.uart.clear], Source={x:Static app:Loc.Instance}}"
+                                    Command="{Binding ClearErrorsCommand}"/>
                         </StackPanel>
-                    </Grid>
-
-                    <controls:CameraView x:Name="RoiCamera" Grid.Row="1" Grid.Column="1" Margin="12,0,0,0"
-                                         IsEditMode="True"
-                                         Rois="{Binding SelectedCameraRois}"
-                                         SelectedRoi="{Binding SelectedRoi, Mode=TwoWay}"
-                                         RoiChanged="RoiCamera_RoiChanged"/>
-                </Grid>
-            </TabItem>
-
-            <!-- Cameras: index, resolution, apply to all -->
-            <TabItem Header="{Binding [set.tab.cameras], Source={x:Static app:Loc.Instance}}">
-                <StackPanel Margin="12">
-                    <DataGrid ItemsSource="{Binding CameraItems}" Width="520" HorizontalAlignment="Left">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Index" Binding="{Binding Index}" IsReadOnly="True" Width="80"/>
-                            <DataGridTextColumn Header="Width" Binding="{Binding Width}" Width="120"/>
-                            <DataGridTextColumn Header="Height" Binding="{Binding Height}" Width="120"/>
-                            <DataGridTextColumn Header="Exposure" Binding="{Binding Exposure}" Width="150"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <Button Content="{Binding [set.cam.apply], Source={x:Static app:Loc.Instance}}" Command="{Binding ApplyCameraSizeToAllCommand}"
-                            HorizontalAlignment="Left" Margin="0,12,0,0"/>
-                </StackPanel>
-            </TabItem>
-
-            <!-- PLC: Siemens S7 link -->
-            <TabItem Header="{Binding [set.tab.plc], Source={x:Static app:Loc.Instance}}"
-                     IsVisibleChanged="PlcTab_IsVisibleChanged">
-                <StackPanel Margin="12">
-                    <CheckBox Content="Enabled" IsChecked="{Binding Settings.Plc.Enabled, Mode=TwoWay}"/>
-                    <Grid Margin="0,8,0,0">
-                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="110"/><ColumnDefinition Width="170"/>
-                            <ColumnDefinition Width="110"/><ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="110"/><ColumnDefinition Width="130"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="Ip"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Plc.Ip}" MinWidth="160"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Label}" Text="Rack"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding Settings.Plc.Rack}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="4" Style="{StaticResource Label}" Text="Slot"/>
-                        <TextBox Grid.Row="0" Grid.Column="5" Text="{Binding Settings.Plc.Slot}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource Label}" Text="Db"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Plc.Db}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="OutByte"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Plc.OutByte}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="4" Style="{StaticResource Label}" Text="InByte"/>
-                        <TextBox Grid.Row="1" Grid.Column="5" Text="{Binding Settings.Plc.InByte}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource Label}" Text="LampBit"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Plc.LampBit}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="PistonBit"/>
-                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Settings.Plc.PistonBit}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="4" Style="{StaticResource Label}" Text="StampBit"/>
-                        <TextBox Grid.Row="2" Grid.Column="5" Text="{Binding Settings.Plc.StampBit}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource Label}" Text="AuxBit"/>
-                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Settings.Plc.AuxBit}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="2" Style="{StaticResource Label}" Text="StartBit"/>
-                        <TextBox Grid.Row="3" Grid.Column="3" Text="{Binding Settings.Plc.StartBit}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="4" Style="{StaticResource Label}" Text="ResetBit"/>
-                        <TextBox Grid.Row="3" Grid.Column="5" Text="{Binding Settings.Plc.ResetBit}"/>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="{Binding [set.conn.connect], Source={x:Static app:Loc.Instance}}" Command="{Binding ConnectIoCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.conn.test], Source={x:Static app:Loc.Instance}}" Command="{Binding TestIoCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.conn.disconnect], Source={x:Static app:Loc.Instance}}" Command="{Binding DisconnectIoCommand}"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding IoStatus}" Margin="0,12,0,0" FontSize="15"/>
-
-                    <!-- Live bits, refreshed every 200 ms while this tab is visible. -->
-                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.live], Source={x:Static app:Loc.Instance}}" Margin="0,16,0,4"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.out], Source={x:Static app:Loc.Instance}}"/>
-                        <ItemsControl ItemsSource="{Binding OutputBits}" ItemTemplate="{StaticResource BitTemplate}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                        <TextBlock Style="{StaticResource Label}" Text="{Binding [set.plc.in], Source={x:Static app:Loc.Instance}}" Margin="24,0,0,0"/>
-                        <ItemsControl ItemsSource="{Binding InputBits}" ItemTemplate="{StaticResource BitTemplate}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </StackPanel>
-                    <TextBlock Text="{Binding PlcLiveStatus}" Foreground="{StaticResource BrushMuted}" Margin="0,6,0,0"/>
-                </StackPanel>
-            </TabItem>
-
-            <!-- UART: serial output (one byte) -->
-            <TabItem Header="{Binding [set.tab.uart], Source={x:Static app:Loc.Instance}}">
-                <StackPanel Margin="12">
-                    <CheckBox Content="Enabled" IsChecked="{Binding Settings.Uart.Enabled, Mode=TwoWay}"/>
-                    <Grid Margin="0,8,0,0">
-                        <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="120"/><ColumnDefinition Width="180"/>
-                            <ColumnDefinition Width="120"/><ColumnDefinition Width="180"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Style="{StaticResource Label}" Text="Port"/>
-                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Settings.Uart.Port}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource Label}" Text="Baud"/>
-                        <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding Settings.Uart.Baud}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource Label}" Text="LampBit"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Uart.LampBit}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="PistonBit"/>
-                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Uart.PistonBit}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource Label}" Text="StampBit"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Uart.StampBit}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="AuxBit"/>
-                        <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding Settings.Uart.AuxBit}"/>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button Content="{Binding [set.conn.connect], Source={x:Static app:Loc.Instance}}" Command="{Binding ConnectIoCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.conn.test], Source={x:Static app:Loc.Instance}}" Command="{Binding TestIoCommand}"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding IoStatus}" Margin="0,12,0,0" FontSize="15"/>
-
-                    <!-- Send box: text or hex bytes. -->
-                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.uart.sendbox], Source={x:Static app:Loc.Instance}}" Margin="0,16,0,4"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBox Text="{Binding UartInput, UpdateSourceTrigger=PropertyChanged}" MinWidth="320" Margin="0,0,8,0"/>
-                        <CheckBox Content="{Binding [set.uart.hex], Source={x:Static app:Loc.Instance}}" IsChecked="{Binding UartHex}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.uart.send], Source={x:Static app:Loc.Instance}}" Command="{Binding SendUartCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.uart.clear], Source={x:Static app:Loc.Instance}}" Command="{Binding ClearUartLogCommand}"/>
-                    </StackPanel>
-
-                    <!-- Receive log: newest first, last 50 lines. -->
-                    <TextBlock Style="{StaticResource Label}" Text="{Binding [set.uart.receive], Source={x:Static app:Loc.Instance}}" Margin="0,12,0,4"/>
-                    <ListBox ItemsSource="{Binding UartLog}" Height="160" FontFamily="Consolas"
-                             Background="{StaticResource BrushPanel}" Foreground="{StaticResource BrushText}"
-                             BorderBrush="{StaticResource BrushMuted}"/>
-                </StackPanel>
-            </TabItem>
-
-            <!-- Results: last 50 rows of results.db -->
-            <TabItem Header="{Binding [set.tab.results], Source={x:Static app:Loc.Instance}}">
-                <DockPanel Margin="8">
-                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                        <Button Content="{Binding [set.res.refresh], Source={x:Static app:Loc.Instance}}" Command="{Binding RefreshResultsCommand}" Margin="0,0,8,0"/>
-                        <Button Content="{Binding [set.res.openlog], Source={x:Static app:Loc.Instance}}" Command="{Binding OpenLogCommand}"/>
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding ResultItems}" IsReadOnly="True">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="{Binding [set.col.id], Source={x:Static app:Loc.Instance}}" Binding="{Binding Id}" Width="70"/>
-                            <DataGridTextColumn Header="{Binding [set.col.time], Source={x:Static app:Loc.Instance}}" Binding="{Binding Timestamp}" Width="230"/>
-                            <DataGridTextColumn Header="{Binding [set.col.camera], Source={x:Static app:Loc.Instance}}" Binding="{Binding Camera}" Width="80"/>
-                            <DataGridTextColumn Header="{Binding [set.col.roi], Source={x:Static app:Loc.Instance}}" Binding="{Binding Roi}" Width="*"/>
-                            <DataGridTextColumn Header="{Binding [set.col.value], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value}" Width="90"/>
-                            <DataGridTextColumn Header="{Binding [set.col.min], Source={x:Static app:Loc.Instance}}" Binding="{Binding Min}" Width="90"/>
-                            <DataGridTextColumn Header="{Binding [set.col.max], Source={x:Static app:Loc.Instance}}" Binding="{Binding Max}" Width="90"/>
-                            <DataGridCheckBoxColumn Header="{Binding [set.col.pass], Source={x:Static app:Loc.Instance}}" Binding="{Binding Pass}" Width="70"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </TabItem>
-        </TabControl>
-
-        <!-- Footer: status, save, close -->
-        <Grid Grid.Row="1" Margin="0,10,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="{Binding StatusText}" VerticalAlignment="Center" FontSize="15"
-                       Foreground="{StaticResource BrushOrange}"/>
-            <Button Grid.Column="1" Content="{Binding [set.save], Source={x:Static app:Loc.Instance}}" Command="{Binding SaveCommand}"
-                    MinWidth="140" Margin="0,0,8,0"/>
-            <Button Grid.Column="2" Content="{Binding [ui.close], Source={x:Static app:Loc.Instance}}" IsCancel="True"
-                    MinWidth="140" Click="Close_Click"/>
-        </Grid>
-    </Grid>
+                        <TextBox Text="{Binding ErrorText, Mode=OneWay}" IsReadOnly="True" Height="Auto" FontFamily="Consolas"
+                                 VerticalContentAlignment="Top" Margin="0" AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+    </Border>
 </Window>
