@@ -76,6 +76,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private long _cycleStart;
 
+    /// <summary>NotchLength results of the running cycle; touched only on the engine thread.</summary>
+    private readonly List<string> _notchParts = new();
+
     public MainViewModel(InspectionEngine engine, IoManager io, KeyboardScannerInput input, Recipe recipe, string logoPath)
     {
         _engine = engine ?? throw new ArgumentNullException(nameof(engine));
@@ -138,6 +141,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (state is EngineState.Started)
         {
             _cycleStart = Stopwatch.GetTimestamp();
+            _notchParts.Clear();
             return;
         }
 
@@ -158,8 +162,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (roi.Function is MeasurementFunction.NotchLength && !string.IsNullOrEmpty(result.Text))
         {
-            // SPEC S4 NotchLength: show "Sol/Sağ kol: x.x mm" for 10 s.
-            string notch = $"{Loc.T("ui.notch_arm")}: {result.Text}";
+            // UI spec U1: "Sağ kol: 116.0 - Sol kol: 115.8" (ROI names, all arms of the cycle) for 10 s.
+            _notchParts.Add($"{roi.Name}: {result.Text.Replace(" mm", string.Empty)}");
+            string notch = string.Join(" - ", _notchParts);
             _dispatcher.BeginInvoke(new Action(() => ShowNotch(notch)));
             return;
         }

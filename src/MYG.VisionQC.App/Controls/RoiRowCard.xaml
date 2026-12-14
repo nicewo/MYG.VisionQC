@@ -120,11 +120,11 @@
                     <TextBox Style="{DynamicResource NumericBox}" Text="{Binding Height}"/>
                 </StackPanel>
                 <StackPanel Margin="0,0,6,0">
-                    <TextBlock Style="{StaticResource Small}" Text="Min-Ofset"/>
+                    <TextBlock Style="{StaticResource Small}" Text="{Binding [set.roi.min], Source={x:Static app:Loc.Instance}}"/>
                     <TextBox Style="{DynamicResource NumericBox}" Text="{Binding Min}"/>
                 </StackPanel>
                 <StackPanel Margin="0,0,6,0">
-                    <TextBlock Style="{StaticResource Small}" Text="Max-Ofset"/>
+                    <TextBlock Style="{StaticResource Small}" Text="{Binding [set.roi.max], Source={x:Static app:Loc.Instance}}"/>
                     <TextBox Style="{DynamicResource NumericBox}" Text="{Binding Max}"/>
                 </StackPanel>
                 <StackPanel Margin="0,0,6,0">

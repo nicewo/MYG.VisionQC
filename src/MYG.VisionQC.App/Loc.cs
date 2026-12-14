@@ -19,7 +19,6 @@ public sealed class Loc
         ["io.status.disconnected"] = ("Çıkış cihazı bağlanamadı (UART/PLC)", "Output device not connected (UART/PLC)"),
 
         ["ui.no_recipe"] = ("Reçete seçilmedi", "No recipe selected"),
-        ["ui.notch_arm"] = ("Sol/Sağ kol", "Left/Right arm"),
         ["ui.camera_placeholder"] = ("Kamera görüntüsü", "Camera view"),
         ["ui.settings_title"] = ("Ayarlar", "Settings"),
         ["ui.close"] = ("Kapat", "Close"),
@@ -32,6 +31,7 @@ public sealed class Loc
         ["ui.cycle_time"] = ("İşlem", "Cycle"),
         ["ui.plc_connected"] = ("PLC bağlı", "PLC connected"),
         ["ui.uart_connected"] = ("UART bağlı", "UART connected"),
+        ["ui.settings_failed"] = ("Ayarlar penceresi açılamadı.", "Could not open the settings window."),
         ["ui.rights"] = ("Tüm hakları saklıdır.", "All rights reserved."),
 
         ["set.header"] = ("AYARLAR", "SETTINGS"),
@@ -67,6 +67,7 @@ public sealed class Loc
         ["set.recipe.delete_active"] = ("Aktif ürün silinemez.", "The active product cannot be deleted."),
         ["set.recipe.delete_confirm"] = ("\"{0}\" reçetesi silinsin mi?", "Delete recipe \"{0}\"?"),
         ["set.cameramode"] = ("Kamera modu", "Camera mode"),
+        ["set.cameramode.real"] = ("Gerçek", "Real"),
         ["set.language"] = ("Dil", "Language"),
         ["set.brand"] = ("Marka", "Brand"),
         ["set.brand.email"] = ("E-posta", "E-mail"),
@@ -97,6 +98,8 @@ public sealed class Loc
         ["set.roi.add"] = ("Add", "Add"),
         ["set.roi.partname"] = ("Parça adı", "Part name"),
         ["set.roi.live"] = ("Gelen", "Value"),
+        ["set.roi.min"] = ("Min-Ofset", "Min offset"),
+        ["set.roi.max"] = ("Max-Ofset", "Max offset"),
         ["set.roi.delete_confirm"] = ("{0} numaralı ROI ({1}) silinsin mi?", "Delete ROI {0} ({1})?"),
         ["set.param.expected"] = ("Aranan", "Expected"),
         ["set.param.basemm"] = ("Baz mm", "Base mm"),
@@ -158,6 +161,8 @@ public sealed class Loc
         ["set.col.roino"] = ("Dik. No", "ROI no"),
         ["set.col.partname"] = ("Parça adı", "Part name"),
         ["set.col.fail"] = ("Hata", "Result"),
+        ["set.col.min"] = ("Min Ofset", "Min offset"),
+        ["set.col.max"] = ("Max Ofset", "Max offset"),
         ["set.col.function"] = ("Fonksiyon", "Function"),
 
         ["fn.DarkCount"] = ("Siyah Say", "Dark count"),

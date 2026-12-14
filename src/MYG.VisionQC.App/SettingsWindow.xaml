@@ -217,6 +217,38 @@
             </Setter>
         </Style>
         <ItemsPanelTemplate x:Key="Horizontal"><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+        <!-- Display names for the camera mode and language combos (stored values stay unchanged). -->
+        <DataTemplate x:Key="CameraModeTemplate">
+            <TextBlock>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                        <Setter Property="Text" Value="{Binding}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="Real">
+                                <Setter Property="Text" Value="{Binding [set.cameramode.real], Source={x:Static app:Loc.Instance}}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DataTemplate>
+        <DataTemplate x:Key="LanguageTemplate">
+            <TextBlock>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                        <Setter Property="Text" Value="{Binding}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding}" Value="tr">
+                                <Setter Property="Text" Value="TR"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding}" Value="en">
+                                <Setter Property="Text" Value="EN"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </DataTemplate>
         <!-- One live bit: LED + name. -->
         <DataTemplate x:Key="BitTemplate">
             <StackPanel Orientation="Horizontal" Margin="0,0,14,6">
@@ -339,9 +371,11 @@
                                             <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource NumericBox}" HorizontalAlignment="Left"
                                                      Text="{Binding DefaultThreshold}"/>
                                             <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.cameramode], Source={x:Static app:Loc.Instance}}"/>
-                                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding Settings.CameraMode}"/>
+                                            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding CameraModes}" SelectedItem="{Binding Settings.CameraMode}"
+                                                      ItemTemplate="{StaticResource CameraModeTemplate}"/>
                                             <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="{Binding [set.language], Source={x:Static app:Loc.Instance}}"/>
-                                            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Settings.Language}"/>
+                                            <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Languages}" SelectedItem="{Binding Settings.Language}"
+                                                      ItemTemplate="{StaticResource LanguageTemplate}"/>
                                         </Grid>
                                         <TextBlock Style="{StaticResource Label}" Margin="0,8,0,2" Text="{Binding [set.pw.change], Source={x:Static app:Loc.Instance}}"/>
                                         <Grid>
@@ -460,12 +494,12 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Style="{StaticResource Label}" Text="IP"/>
                                         <TextBox Grid.Column="1" Text="{Binding Settings.Plc.Ip}"/>
-                                        <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="DB"/>
-                                        <TextBox Grid.Column="3" Text="{Binding Settings.Plc.Db}"/>
-                                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Rack"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Plc.Rack}"/>
-                                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="Slot"/>
-                                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Plc.Slot}"/>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Label}" Text="Rack"/>
+                                        <TextBox Grid.Column="3" Text="{Binding Settings.Plc.Rack}"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Slot"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Plc.Slot}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Label}" Text="DB"/>
+                                        <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Settings.Plc.Db}"/>
                                         <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="{Binding [set.plc.outbyte], Source={x:Static app:Loc.Instance}}"/>
                                         <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Settings.Plc.OutByte}"/>
                                         <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Label}" Text="{Binding [set.plc.inbyte], Source={x:Static app:Loc.Instance}}"/>
@@ -576,9 +610,9 @@
                                     <DataGridTextColumn Header="{Binding [set.col.roino], Source={x:Static app:Loc.Instance}}" Binding="{Binding RoiNo}" Width="70"/>
                                     <DataGridTextColumn Header="{Binding [set.col.partname], Source={x:Static app:Loc.Instance}}" Binding="{Binding Name}" Width="*"/>
                                     <DataGridTextColumn Header="{Binding [set.col.fail], Source={x:Static app:Loc.Instance}}" Binding="{Binding Mark}" Width="70" ElementStyle="{StaticResource Mark}"/>
-                                    <DataGridTextColumn Header="Min Ofset" Binding="{Binding Min}" Width="100"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.min], Source={x:Static app:Loc.Instance}}" Binding="{Binding Min}" Width="100"/>
                                     <DataGridTextColumn Header="{Binding [set.roi.live], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value}" Width="90"/>
-                                    <DataGridTextColumn Header="Max Ofset" Binding="{Binding Max}" Width="110"/>
+                                    <DataGridTextColumn Header="{Binding [set.col.max], Source={x:Static app:Loc.Instance}}" Binding="{Binding Max}" Width="110"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>
@@ -600,9 +634,9 @@
                                         <DataGridTextColumn Header="{Binding [set.col.roino], Source={x:Static app:Loc.Instance}}" Binding="{Binding RoiNo}" Width="70"/>
                                         <DataGridTextColumn Header="{Binding [set.col.partname], Source={x:Static app:Loc.Instance}}" Binding="{Binding Name}" Width="*"/>
                                         <DataGridTextColumn Header="{Binding [set.col.fail], Source={x:Static app:Loc.Instance}}" Binding="{Binding Mark}" Width="70" ElementStyle="{StaticResource Mark}"/>
-                                        <DataGridTextColumn Header="Min Ofset" Binding="{Binding Min}" Width="100"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.min], Source={x:Static app:Loc.Instance}}" Binding="{Binding Min}" Width="100"/>
                                         <DataGridTextColumn Header="{Binding [set.roi.live], Source={x:Static app:Loc.Instance}}" Binding="{Binding Value}" Width="90"/>
-                                        <DataGridTextColumn Header="Max Ofset" Binding="{Binding Max}" Width="110"/>
+                                        <DataGridTextColumn Header="{Binding [set.col.max], Source={x:Static app:Loc.Instance}}" Binding="{Binding Max}" Width="110"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>

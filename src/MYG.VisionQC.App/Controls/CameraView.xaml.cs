@@ -16,7 +16,7 @@ public partial class CameraView : UserControl
 {
     public static readonly DependencyProperty IsEditModeProperty = DependencyProperty.Register(
         nameof(IsEditMode), typeof(bool), typeof(CameraView),
-        new PropertyMetadata(false, (d, e) => ((CameraView)d).Adorner.IsEditMode = (bool)e.NewValue));
+        new PropertyMetadata(false, (d, e) => ((CameraView)d).OnEditModeChanged((bool)e.NewValue)));
 
     public static readonly DependencyProperty RoisProperty = DependencyProperty.Register(
         nameof(Rois), typeof(IList<Roi>), typeof(CameraView),
@@ -46,7 +46,7 @@ public partial class CameraView : UserControl
         Adorner.RoiChanged += (_, roi) => RoiChanged?.Invoke(this, roi);
         Adorner.SelectionChanged += (_, roi) => SetCurrentValue(SelectedRoiProperty, roi);
         Adorner.ImagePointChanged += (_, p) =>
-            PosText.Text = p is { } pt ? $"x: {(int)pt.X}  y: {(int)pt.Y}" : string.Empty;
+            PosText.Text = IsEditMode && p is { } pt ? $"x: {(int)pt.X}  y: {(int)pt.Y}" : string.Empty;
 
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(50) };
         _timer.Tick += (_, _) => Tick();
@@ -81,6 +81,13 @@ public partial class CameraView : UserControl
     {
         get => (GrayImage?)GetValue(StillImageProperty);
         set => SetValue(StillImageProperty, value);
+    }
+
+    private void OnEditModeChanged(bool editing)
+    {
+        Adorner.IsEditMode = editing;
+        // The position readout belongs to ROI editing; the operator screen shows none.
+        if (!editing) PosText.Text = string.Empty;
     }
 
     private void OnStillImageChanged()

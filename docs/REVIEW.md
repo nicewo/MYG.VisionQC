@@ -53,3 +53,39 @@ Legend: ✅ ok · ❌ deviation · TODO = left for a later task
 
 ## Brand-name sweep
 - ✅ No hits in source/docs. Only hits are the rule lists themselves in `CLAUDE.md` and `tasks/T20-review.md` (kept: they define the rule).
+
+## UI review (T25)
+Checked by reading XAML/ViewModels against `docs/UI.md`; the app was not run, so layout, scaling and camera behaviour are not verified on screen. Where this differs from the "S5 Screens" section above, this section is current.
+
+### U1 Operator window
+- ✅ Borderless, maximised, draggable by header; proportional rows 140/85/737/32/30.
+- ✅ 1. Header: MYG logo 280×60 (click = start), product name in Viewbox, customer logo 280×118 from `branding/customer.png`.
+- ✅ 2. Banner: 53.3 px (40 pt) SemiBold, state colour; admin-only Fotoğraf / Test Görseli / Canlı 75×23.
+- ❌→✅ 3. Scene frame (10 px, radius 8, status colour) was ok; the x/y mouse readout showed on the operator screen → now only in ROI edit mode.
+- ❌→✅ 4. Status strip: notch text showed one arm with a fixed "Sol/Sağ kol" prefix → now all NotchLength ROIs of the cycle as `name: value - name: value` (assumes Parça adı names the arm). QR, connection, cycle time, clock/camera switch ok.
+- ✅ 5. Footer: e-mail / © / website, empty values not shown.
+- ✅ Keys: Space, R, F2 (password, once per session), F11; Esc only cancels a pending AL. No "ROI Düzenle" toggle.
+
+### U2 Settings window
+- ✅ Window: 1185×530 min, resizable, centred, non-modal, 35 px "AYARLAR" header with Kapat; tabs in order with accent underline.
+- ✅ U2.1 Kameralar: camera tabs + "+", top card, two-line ROI cards with per-function params, drag reorder, AL / Esc / drag / resize (selected ROI: thicker blue + handles). Device list shows index and "Kamera n", not driver names.
+- ❌→✅ U2.1 Min-Ofset / Max-Ofset labels hardcoded → `Loc`.
+- ❌→✅ U2.2 Genel: camera mode showed `Real` → Gerçek / Demo; language showed `tr`/`en` → TR / EN. Ürün, Marka, Gecikmeler, UART Test ok.
+- ❌→✅ U2.3 PLC/UART: PLC field order now IP · Rack · Slot · DB. Note + KAYDET, bit maps, LEDs ok.
+- ❌ U2.3 Buton char / Reset char are read-only (fixed protocol '1' / '2'), not configurable. Not changed (needs Io/settings work).
+- ❌→✅ U2.4 Tarama Sonuçları: Min/Max Ofset headers hardcoded → `Loc`. Columns, tabs, counters ok.
+- ✅ U2.5 Hata Ekranı: monospace, newest first, max 500, Kopyala / Temizle.
+
+### U4 Function names
+- ✅ TR names and order match; enum values unchanged; EN names present.
+
+### Loc
+- ✅ Keys used by the App have TR+EN (manual check). Added `ui.settings_failed`, `set.cameramode.real`, `set.roi.min/max`, `set.col.min/max`; removed unused `ui.notch_arm`.
+- ❌ Update-available dialog in `App.xaml.cs` is hardcoded Turkish. Left as is (T23/T24 "Must keep").
+- ❌ Operator-screen static labels do not refresh after a language change until restart. Not changed.
+
+### Must keep (T23/T24)
+- ✅ `Program.cs` Velopack entry, `UpdateService` check in `App.xaml.cs` `ContentRendered`, `TryLoadAppIcon` on main and settings windows, F2 → `OpenSettings` with try/catch (only its message texts moved to `Loc`).
+
+### Build / test
+- ✅ `dotnet build`: 0 errors, 2 existing test-project warnings. `dotnet test`: 87/87 passed.

@@ -362,8 +362,8 @@ public partial class MainWindow : Window
             OnSettingsClosed();
             AppErrors.Add($"Settings: {ex.Message}");
             MessageBox.Show(
-                $"Ayarlar penceresi açılamadı.\n\n{ex}",
-                "MYG VisionQC — Ayarlar",
+                $"{Loc.T("ui.settings_failed")}\n\n{ex}",
+                $"MYG VisionQC — {Loc.T("ui.settings_title")}",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
