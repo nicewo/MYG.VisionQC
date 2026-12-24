@@ -65,3 +65,8 @@ The default admin password is **`1234`**. Change it before using the station on 
 ## Contact
 
 MYG Tech
+
+## Lisans
+
+MIT — bkz. [LICENSE](LICENSE). © 2026 Muhammed Yusuf Gültekin (MYG TECH).
+Üçüncü taraf bileşenler için bkz. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
