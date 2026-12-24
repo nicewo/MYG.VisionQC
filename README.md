@@ -10,6 +10,7 @@ MYG.VisionQC is a multi-camera vision quality-control station for production lin
 - **JSON recipes** per product: ROIs, functions, thresholds, limits, and parameters are stored per recipe
 - **NOK image archive**: failed scans are saved for later review
 - **Daily logs and SQLite** storage for results and traceability
+- **Shift/day summary** in Settings → Scan results: cycle count, OK/NOK, OK %, top 5 failing measurements, CSV export
 - **Demo mode** runs the full inspection flow without cameras or PLC hardware
 - **TR / EN** user interface
 

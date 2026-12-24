@@ -882,7 +882,67 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private string _dayCounters = string.Empty;
 
-    private void RefreshResults() =>
+    // ---- summary strip (today / last 8 h / last 7 days) ----
+
+    /// <summary>0 = today, 1 = last 8 hours, 2 = last 7 days.</summary>
+    [ObservableProperty]
+    private int _summaryRangeIndex;
+
+    [ObservableProperty]
+    private string _summaryCounts = string.Empty;
+
+    [ObservableProperty]
+    private string _summaryTop = string.Empty;
+
+    private ResultSummaryData? _summary;
+
+    partial void OnSummaryRangeIndexChanged(int value) => RefreshSummary();
+
+    private void RefreshSummary()
+    {
+        DateTime now = DateTime.Now;
+        DateTime from = SummaryRangeIndex switch
+        {
+            1 => now.AddHours(-8),
+            2 => now.AddDays(-7),
+            _ => now.Date,
+        };
+        _summary = ResultSummary.Query(_logger.BaseDirectory, from, now);
+        SummaryCounts = string.Create(CultureInfo.InvariantCulture,
+            $"Çevrim: {_summary.Cycles}    OK: {_summary.Ok}    NOK: {_summary.Nok}    OK %: {_summary.OkPercent:0.0}");
+        SummaryTop = _summary.TopFailures.Count == 0
+            ? "En çok hata: -"
+            : "En çok hata: " + string.Join(", ", _summary.TopFailures.Select(f => $"{f.Name} ({f.Count})"));
+    }
+
+    [RelayCommand]
+    private void ExportSummary()
+    {
+        RefreshSummary();
+        var dialog = new SaveFileDialog
+        {
+            Filter = "CSV (*.csv)|*.csv",
+            FileName = $"ozet-{DateTime.Now:yyyyMMdd-HHmm}.csv",
+        };
+        if (dialog.ShowDialog() != true || _summary is null)
+            return;
+        try
+        {
+            ResultSummary.WriteCsv(_summary, dialog.FileName);
+        }
+        catch (Exception ex)
+        {
+            Fail(ex.Message);
+        }
+    }
+
+    private void RefreshResults()
+    {
+        RefreshSummary();
+        RefreshRecent();
+    }
+
+    private void RefreshRecent() =>
         RecentRows = _logger.GetRecent(ResultRowCount)
             .Select(r => new ScanRow(
                 r.Id,

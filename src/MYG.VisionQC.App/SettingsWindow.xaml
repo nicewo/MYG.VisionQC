@@ -600,6 +600,19 @@
 
                 <!-- U2.4 Scan results -->
                 <TabItem Header="{Binding [set.tab.results], Source={x:Static app:Loc.Instance}}">
+                    <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,8,0,4">
+                        <Button DockPanel.Dock="Right" Content="CSV'ye kaydet" Command="{Binding ExportSummaryCommand}" Margin="8,0,0,0"/>
+                        <ComboBox DockPanel.Dock="Left" SelectedIndex="{Binding SummaryRangeIndex}" Width="130" Margin="0,0,12,0">
+                            <ComboBoxItem Content="Bugün"/>
+                            <ComboBoxItem Content="Son 8 saat"/>
+                            <ComboBoxItem Content="Son 7 gün"/>
+                        </ComboBox>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SummaryCounts}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding SummaryTop}" Foreground="{StaticResource BrushMuted}" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </DockPanel>
                     <TabControl Background="{StaticResource BrushBackground}" BorderThickness="0">
                         <TabItem Header="{Binding [set.res.recent], Source={x:Static app:Loc.Instance}}" Padding="14,3">
                             <DataGrid ItemsSource="{Binding RecentRows}" IsReadOnly="True" Margin="0,4,0,0">
@@ -642,6 +655,7 @@
                             </DockPanel>
                         </TabItem>
                     </TabControl>
+                    </DockPanel>
                 </TabItem>
 
                 <!-- U2.5 Errors -->
