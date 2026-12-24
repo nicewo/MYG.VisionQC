@@ -264,6 +264,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private static string LocalizeNok(string raw)
     {
+        if (raw == InspectionEngine.TextRecipeEmpty) return Loc.T("banner.recipe_empty");
+        if (raw == InspectionEngine.TextOutputDown) return Loc.T("banner.output_down");
+        if (raw == InspectionEngine.TextStampFailed) return Loc.T("banner.stamp_failed");
+
         string suffix = InspectionEngine.TextNokSuffix;
         string names = raw.EndsWith(suffix, StringComparison.Ordinal)
             ? raw[..^suffix.Length].TrimEnd()

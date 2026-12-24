@@ -10,6 +10,7 @@ States shown in a huge status banner: `HAZIR` (ready, orange) → `İŞLEM BAŞL
 5. If all passed: banner `ONAYLANDI`; wait `OkBeforeStampMs`; outputs Lamp,Piston,Stamp,Aux = 1; hold `StampHoldMs`; Stamp=0, Aux=0; wait `AfterStampMs`; → HAZIR.
 6. Every cycle appends to daily log `logs/yyyy-MM-dd.txt` (camera, roi, value, min, max, pass, ms) and SQLite `results.db`. Save NOK frames to `nok/yyyy-MM-dd/HHmmss_cam{n}.png`.
 7. Reset trigger (PLC/UART/R key) → abort cycle, outputs safe (all 0 except Lamp), → HAZIR.
+7a. Safe cycle rules: (a) recipe with no ROI → cycle does not start, outputs safe, red banner `REÇETE BOŞ` until Reset; (b) output device not connected (`IOutputDevice.IsConnected` false; `NullDevice` counts as connected) at start → no cycle, banner `ÇIKIŞ CİHAZI BAĞLI DEĞİL` until Reset; (c) in the OK branch `IsConnected` is checked right before and right after the stamp write; if down → red `KAŞE VURULAMADI` until Reset (never a green OK).
 8. Connection status line: "Çıkış cihazı bağlanamadı (UART/PLC)" in red when configured device down; auto-reconnect every 2 s.
 
 ## S2. Recipe (JSON, one file per product, `recipes/<name>.json`)

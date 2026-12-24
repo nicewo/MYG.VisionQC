@@ -15,6 +15,9 @@ public sealed class Loc
         ["banner.ok"] = ("ONAYLANDI", "PASSED"),
         ["banner.nok_suffix"] = ("HATASI", "FAILED"),
         ["banner.nopart"] = ("PARÇA BULUNAMADI", "NO PART FOUND"),
+        ["banner.recipe_empty"] = ("REÇETE BOŞ", "RECIPE EMPTY"),
+        ["banner.output_down"] = ("ÇIKIŞ CİHAZI BAĞLI DEĞİL", "OUTPUT DEVICE NOT CONNECTED"),
+        ["banner.stamp_failed"] = ("KAŞE VURULAMADI", "STAMP FAILED"),
 
         ["io.status.disconnected"] = ("Çıkış cihazı bağlanamadı (UART/PLC)", "Output device not connected (UART/PLC)"),
 

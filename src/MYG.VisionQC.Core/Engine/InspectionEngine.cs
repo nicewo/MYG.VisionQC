@@ -21,6 +21,10 @@ public sealed class InspectionEngine : IDisposable
     public const string TextNokSuffix = "HATASI";
     public const string TextNoPart = "PARÇA BULUNAMADI";
 
+    public const string TextRecipeEmpty = "REÇETE BOŞ";
+    public const string TextOutputDown = "ÇIKIŞ CİHAZI BAĞLI DEĞİL";
+    public const string TextStampFailed = "KAŞE VURULAMADI";
+
     private const int MaxWrongScans = 20;
 
     private static readonly Outputs SafeOutputs = new(true, false, false, false);
@@ -172,6 +176,18 @@ public sealed class InspectionEngine : IDisposable
         var transforms = new Dictionary<int, SimilarityTransform>();
         var timestamp = _time.GetLocalNow().DateTime;
 
+        if (recipe.Rois.Count == 0)
+        {
+            await HoldBlockedAsync(TextRecipeEmpty).ConfigureAwait(false);
+            return;
+        }
+
+        if (!_output.IsConnected)
+        {
+            await HoldBlockedAsync(TextOutputDown).ConfigureAwait(false);
+            return;
+        }
+
         SetState(EngineState.Started, TextStarted);
         await WriteAsync(new Outputs(true, true, false, false)).ConfigureAwait(false);
         await DelayAsync(d.PreScanMs, ct).ConfigureAwait(false);
@@ -266,11 +282,36 @@ public sealed class InspectionEngine : IDisposable
 
         SetState(EngineState.Ok, TextOk);
         await DelayAsync(d.OkBeforeStampMs, ct).ConfigureAwait(false);
+        if (!_output.IsConnected)
+        {
+            await HoldStampFailedAsync().ConfigureAwait(false);
+            return;
+        }
+
         await WriteAsync(new Outputs(true, true, true, true)).ConfigureAwait(false);
+        if (!_output.IsConnected)
+        {
+            await HoldStampFailedAsync().ConfigureAwait(false);
+            return;
+        }
+
         await DelayAsync(d.StampHoldMs, ct).ConfigureAwait(false);
         await WriteAsync(new Outputs(true, true, false, false)).ConfigureAwait(false);
         await DelayAsync(d.AfterStampMs, ct).ConfigureAwait(false);
         SetState(EngineState.Ready, TextReady);
+    }
+
+    /// <summary>Stamp could not be confirmed: show NOK and hold until Reset.</summary>
+    private async Task HoldStampFailedAsync()
+    {
+        SetState(EngineState.Nok, TextStampFailed);
+        await WriteAsync(SafeOutputs).ConfigureAwait(false);
+    }
+
+    private async Task HoldBlockedAsync(string banner)
+    {
+        SetState(EngineState.Nok, banner);
+        await WriteAsync(SafeOutputs).ConfigureAwait(false);
     }
 
     private async Task FinishNoPartAsync(List<RoiOutcome> outcomes, Recipe recipe, DateTime ts, CancellationToken ct)

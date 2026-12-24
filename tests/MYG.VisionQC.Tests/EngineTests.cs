@@ -38,9 +38,15 @@ public class EngineTests : IDisposable
     {
         public List<Outputs> Writes { get; } = new();
         public string Name => "Fake";
-        public bool IsConnected => true;
+        public bool IsConnected { get; set; } = true;
+        public bool DisconnectOnStamp { get; set; }
         public Task<bool> ConnectAsync() => Task.FromResult(true);
-        public Task WriteAsync(Outputs o) { lock (Writes) Writes.Add(o); return Task.CompletedTask; }
+        public Task WriteAsync(Outputs o)
+        {
+            lock (Writes) Writes.Add(o);
+            if (DisconnectOnStamp && o.Stamp) IsConnected = false;
+            return Task.CompletedTask;
+        }
         public event EventHandler? StartPressed { add { } remove { } }
         public event EventHandler? ResetPressed { add { } remove { } }
     }
@@ -114,6 +120,58 @@ public class EngineTests : IDisposable
         Assert.Equal(new Outputs(true, true, false, false), o.Writes[n - 1]);
         Assert.True(e.LastCycle!.AllPassed);
         Assert.True(File.Exists(Path.Combine(_dir, "results.db")));
+    }
+
+    [Fact]
+    public async Task EmptyRecipe_DoesNotRunOrStamp_ResetReturnsToReady()
+    {
+        var (e, o, _, _) = Create();
+
+        await e.StartAsync();
+
+        Assert.Equal(EngineState.Nok, e.State);
+        Assert.Equal(InspectionEngine.TextRecipeEmpty, e.BannerText);
+        Assert.DoesNotContain(o.Writes, w => w.Stamp || w.Piston);
+
+        e.Reset();
+        Assert.Equal(EngineState.Ready, e.State);
+    }
+
+    [Fact]
+    public async Task DisconnectedAtStart_DoesNotRun()
+    {
+        var (e, o, _, _) = Create(Dark("A", 0, 100, 100));
+        o.IsConnected = false;
+
+        await e.StartAsync();
+
+        Assert.Equal(EngineState.Nok, e.State);
+        Assert.Equal(InspectionEngine.TextOutputDown, e.BannerText);
+        Assert.DoesNotContain(o.Writes, w => w.Stamp || w.Piston);
+        Assert.Null(e.LastCycle);
+
+        o.IsConnected = true;
+        e.Reset();
+        Assert.Equal(EngineState.Ready, e.State);
+    }
+
+    [Fact]
+    public async Task DisconnectDuringStamp_ShowsStampFailedUntilReset()
+    {
+        var (e, o, _, _) = Create(Dark("A", 0, 100, 100));
+        o.DisconnectOnStamp = true;
+
+        await e.StartAsync();
+
+        Assert.Equal(EngineState.Nok, e.State);
+        Assert.Equal(InspectionEngine.TextStampFailed, e.BannerText);
+
+        await e.StartAsync(); // ignored while held
+        Assert.Equal(EngineState.Nok, e.State);
+
+        o.IsConnected = true;
+        e.Reset();
+        Assert.Equal(EngineState.Ready, e.State);
     }
 
     [Fact]
