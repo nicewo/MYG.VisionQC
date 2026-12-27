@@ -109,8 +109,21 @@ public class StorageTests : IDisposable
         Assert.Equal(9600, settings.Uart.Baud);
         Assert.Equal("127.0.0.1", settings.Plc.Ip);
         Assert.Equal(1, settings.Plc.Slot);
-        Assert.Equal(PasswordHasher.Hash("1234"), settings.AdminPasswordHash);
+        Assert.False(settings.HasAdminPassword); // optional: a new installation asks nothing
+    }
+
+    [Fact]
+    public void AdminPassword_ExistingOneIsKept_AndCanBeRemoved()
+    {
+        string path = Path.Combine(_dir, "settings.json");
+        JsonStore.Save(path, new AppSettings { AdminPasswordHash = PasswordHasher.Hash("1234") });
+        AppSettings settings = JsonStore.Load<AppSettings>(path);
+        Assert.True(settings.HasAdminPassword);
         Assert.True(PasswordHasher.Verify("1234", settings.AdminPasswordHash));
+
+        settings.AdminPasswordHash = string.Empty;
+        JsonStore.Save(path, settings);
+        Assert.False(JsonStore.Load<AppSettings>(path).HasAdminPassword);
     }
 
     [Fact]

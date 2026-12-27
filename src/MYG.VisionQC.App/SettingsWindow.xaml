@@ -387,6 +387,11 @@
                                             <Button Grid.Column="2" Margin="0,0,0,4" Click="ChangePassword_Click"
                                                     Content="{Binding [set.pw.apply], Source={x:Static app:Loc.Instance}}"/>
                                         </Grid>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Command="{Binding RemoveAdminPasswordCommand}" Visibility="{Binding HasAdminPassword, Converter={StaticResource BoolToVis}}"
+                                                    Content="{Binding [set.pw.remove], Source={x:Static app:Loc.Instance}}"/>
+                                            <TextBlock Style="{StaticResource Label}" TextWrapping="Wrap" Text="{Binding AdminPasswordState, Mode=OneWay}"/>
+                                        </DockPanel>
                                     </StackPanel>
                                 </Border>
                                 <Border Style="{StaticResource Card}">

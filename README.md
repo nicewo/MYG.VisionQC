@@ -47,7 +47,7 @@ dotnet run --project src/MYG.VisionQC.App
 
 The application starts in **Demo mode** by default, so it runs without cameras or PLC.
 
-The default admin password is **`1234`**. Change it before using the station on a production line.
+The admin password is **optional**. A new installation has none, so Settings (F2) opens directly. To restrict access, set one in Settings; it can be removed there at any time. Installations that already have a password (older versions started with `1234`) keep it after the update until it is removed.
 
 ## Screenshots
 

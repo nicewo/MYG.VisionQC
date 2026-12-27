@@ -39,7 +39,7 @@ Per camera tab:
 
 ### U2.2 "Genel Ayarlar"
 Left column cards:
-- **Ürün**: recipe ComboBox + Yeni / Kopyala / Sil · Ürün adı (display name) · Varsayılan Thrs · Kamera modu (Gerçek / Demo) · Dil (TR/EN) · Admin şifresi değiştir.
+- **Ürün**: recipe ComboBox + Yeni / Kopyala / Sil · Ürün adı (display name) · Varsayılan Thrs · Kamera modu (Gerçek / Demo) · Dil (TR/EN) · Yönetici şifresi (isteğe bağlı: belirle / kaldır).
 - **Marka**: E-posta, Web sitesi, Müşteri logosu seç (copies to `branding/customer.png`).
 Right column cards:
 - **Gecikmeler** (ms, NumericUpDown, old labels in Turkish with tooltip of meaning): Tarama öncesi (PreScanMs) · Çekim bekleme (CaptureSettleMs) · Adım arası (ScanStepMs) · Sonuç (ResultMs) · Kaşe öncesi (OkBeforeStampMs) · Kaşe süresi (StampHoldMs) · Kaşe sonrası (AfterStampMs) · Hata bekleme (NokHoldMs) · Harici QR zaman aşımı sn (ExternalQrTimeoutS).

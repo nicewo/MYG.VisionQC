@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MYG.VisionQC.Core.Storage;
 
 namespace MYG.VisionQC.Core.Models;
@@ -67,8 +68,14 @@ public class AppSettings
     public PlcSettings Plc { get; set; } = new();
     public BrandingSettings Branding { get; set; } = new();
 
-    /// <summary>SHA256 hex of the admin password. Default is the hash of "1234".</summary>
-    public string AdminPasswordHash { get; set; } = PasswordHasher.Hash("1234");
+    /// <summary>
+    /// SHA256 hex of the admin password. Empty (default) = no password: Settings opens directly.
+    /// The password is optional because on many lines the operator does everything.
+    /// </summary>
+    public string AdminPasswordHash { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public bool HasAdminPassword => !string.IsNullOrWhiteSpace(AdminPasswordHash);
 
     /// <summary>"tr" or "en".</summary>
     public string Language { get; set; } = "tr";

@@ -347,9 +347,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        _settings.AdminPasswordHash = PasswordHasher.Hash(password);
-        StatusText = Loc.T("set.pw.changed");
+        SetAdminPasswordHash(PasswordHasher.Hash(password), "set.pw.changed");
         return true;
+    }
+
+    public bool HasAdminPassword => _settings.HasAdminPassword;
+
+    public string AdminPasswordState => Loc.T(HasAdminPassword ? "set.pw.on" : "set.pw.off");
+
+    /// <summary>Removes the admin password (persisted with the next Save); Settings then opens without asking.</summary>
+    [RelayCommand]
+    private void RemoveAdminPassword() => SetAdminPasswordHash(string.Empty, "set.pw.removed");
+
+    private void SetAdminPasswordHash(string hash, string statusKey)
+    {
+        _settings.AdminPasswordHash = hash;
+        OnPropertyChanged(nameof(HasAdminPassword));
+        OnPropertyChanged(nameof(AdminPasswordState));
+        StatusText = Loc.T(statusKey);
     }
 
     [RelayCommand]

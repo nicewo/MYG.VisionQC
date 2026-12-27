@@ -231,11 +231,20 @@ public partial class MainWindow : Window
         encoder.Save(stream);
     }
 
-    /// <summary>Asks for the admin password; unlocks admin features (Photo) for this session on success.</summary>
+    /// <summary>
+    /// Asks for the admin password; unlocks admin features (Photo) for this session on success.
+    /// No password set = nothing is asked.
+    /// </summary>
     private bool PromptAdminPassword()
     {
         if (_vm.IsAdmin)
             return true;
+
+        if (!_settings.HasAdminPassword)
+        {
+            _vm.IsAdmin = true;
+            return true;
+        }
 
         var dialog = new Window
         {
@@ -333,7 +342,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Opens the non-modal Settings window (UI spec U2), or activates the open one.
-    /// Caller has already verified the admin password.
+    /// Caller has already verified the admin password (if one is set).
     /// </summary>
     private void OpenSettings()
     {
